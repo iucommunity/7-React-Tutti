@@ -2,12 +2,21 @@ import React, { useState, useEffect } from 'react';
 import SettingsCard from '../components/base/SettingsCard';
 import InputField from '../components/base/InputField';
 import Button from '../components/base/Button';
+import ConfirmationDialog from '../components/base/ConfirmationDialog';
 import { supabase } from '../supabaseClient';
 
 const RestaurantSettings = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [isServiceEditing, setIsServiceEditing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+
+  // Confirmation dialog state
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [dialogConfig, setDialogConfig] = useState({
+    title: '',
+    message: '',
+    onConfirm: () => {}
+  });
 
   // Original data states
   const [originalRestaurantData, setOriginalRestaurantData] = useState({});
@@ -38,6 +47,11 @@ const RestaurantSettings = () => {
     fetchLocationsData();
     fetchServiceData();
   }, []);
+
+  const showConfirmation = (title, message, onConfirm) => {
+    setDialogConfig({ title, message, onConfirm });
+    setShowConfirmDialog(true);
+  };
 
   const fetchRestaurantData = async () => {
     try {
@@ -133,6 +147,14 @@ const RestaurantSettings = () => {
     }
   };
 
+  const confirmSaveProfile = () => {
+    showConfirmation(
+      "Save Restaurant Profile",
+      "Are you sure you want to save changes to your restaurant profile?",
+      handleSaveProfile
+    );
+  };
+
   const handleCancelEdit = () => {
     setRestaurantData(originalRestaurantData);
     setIsEditing(false);
@@ -140,8 +162,6 @@ const RestaurantSettings = () => {
 
   /** ---------------- Service Settings ---------------- */
   const handleSaveService = async () => {
-    if (!window.confirm('Are you sure you want to update the service settings?')) return;
-
     try {
       const { error } = await supabase
         .from('service_settings')
@@ -159,16 +179,22 @@ const RestaurantSettings = () => {
     }
   };
 
-  const handleCancelServiceEdit = () => {
-    setIsServiceEditing(false); // Exit edit mode
+  const confirmSaveService = () => {
+    showConfirmation(
+      "Save Service Settings",
+      "Are you sure you want to update the service settings?",
+      handleSaveService
+    );
+  };
 
+  const handleCancelServiceEdit = () => {
+    setIsServiceEditing(false);
     setServiceData(originalServiceData);
 
     const resetDaySelection = {};
     daysOfWeek.forEach(day => {
       resetDaySelection[day.key] = !!originalServiceData.serving_hours[day.key];
     });
-    // console.log("Reset Day Selection:", resetDaySelection)
     setDaySelection(resetDaySelection);
   };
 
@@ -249,9 +275,15 @@ const RestaurantSettings = () => {
     }
   };
 
-  const handleDeleteLocation = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this location?')) return;
+  const confirmSaveLocations = () => {
+    showConfirmation(
+      "Save Locations",
+      "Are you sure you want to save all location changes?",
+      handleSaveLocations
+    );
+  };
 
+  const handleDeleteLocation = async (id) => {
     try {
       if (id.startsWith('new-')) {
         setLocationsData(locationsData.filter(l => l.id !== id));
@@ -274,6 +306,14 @@ const RestaurantSettings = () => {
       console.error('Error deleting location:', error);
       alert('Error deleting location');
     }
+  };
+
+  const confirmDeleteLocation = (id) => {
+    showConfirmation(
+      "Delete Location",
+      "Are you sure you want to delete this location? This action cannot be undone.",
+      () => handleDeleteLocation(id)
+    );
   };
 
   /** ---------------- Handlers ---------------- */
@@ -349,231 +389,244 @@ const RestaurantSettings = () => {
   const selectedDaysCount = Object.values(daySelection).filter(Boolean).length;
 
   return (
-    <div className="flex flex-col m-6 space-y-6">
-      {/* Restaurant Profile */}
-      <SettingsCard title="Restaurant Profile" className="animate-slideInTop">
-        <div className="flex justify-end mb-4">
-          {isEditing ? (
-            <div className="flex space-x-4">
-              <Button variant="outlineSecondary" onClick={handleCancelEdit}>Cancel</Button>
-              <Button variant="primary" onClick={handleSaveProfile}>Save Changes</Button>
-            </div>
-          ) : (
-            <Button variant="outlineSecondary" onClick={() => setIsEditing(true)}>Edit</Button>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
-          <InputField 
-            label="Restaurant Name" 
-            value={restaurantData.name}
-            readOnly={!isEditing}
-            onChange={(e) => handleInputChange('name', e.target.value)}
-          />
-          <InputField 
-            label="Owner Name" 
-            value={restaurantData.owner_name}
-            readOnly={!isEditing}
-            onChange={(e) => handleInputChange('owner_name', e.target.value)}
-          />
-          <InputField 
-            label="Contact Email" 
-            value={restaurantData.contact_email}
-            readOnly={!isEditing}
-            onChange={(e) => handleInputChange('contact_email', e.target.value)}
-          />
-          <InputField 
-            label="Contact Phone" 
-            value={restaurantData.contact_phone}
-            readOnly={!isEditing}
-            onChange={(e) => handleInputChange('contact_phone', e.target.value)}
-          />
-          <InputField 
-            label="Description" 
-            type="textarea"
-            value={restaurantData.description}
-            readOnly={!isEditing}
-            onChange={(e) => handleInputChange('description', e.target.value)}
-            className="md:col-span-2"
-          />
-        </div>
-      </SettingsCard>
-
-      {/* Locations */}
-      <SettingsCard title="Locations" description="Manage your restaurant locations" className="animate-fadeInUp delay-100">
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Address</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">City</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">State</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">ZIP</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {locationsData.map(location => (
-                <tr key={location.id} className={location.isNew ? 'bg-blue-50' : ''}>
-                  <td className="px-6 py-4">
-                    <input
-                      type="text"
-                      value={location.name}
-                      onChange={(e) => handleLocationChange(location.id, 'name', e.target.value)}
-                      className="w-full border px-2 py-1 rounded text-sm"
-                    />
-                  </td>
-                  <td className="px-6 py-4">
-                    <input
-                      type="text"
-                      value={location.address}
-                      onChange={(e) => handleLocationChange(location.id, 'address', e.target.value)}
-                      className="w-full border px-2 py-1 rounded text-sm"
-                    />
-                  </td>
-                  <td className="px-6 py-4">
-                    <input
-                      type="text"
-                      value={location.city}
-                      onChange={(e) => handleLocationChange(location.id, 'city', e.target.value)}
-                      className="w-full border px-2 py-1 rounded text-sm"
-                    />
-                  </td>
-                  <td className="px-6 py-4">
-                    <input
-                      type="text"
-                      value={location.state}
-                      onChange={(e) => handleLocationChange(location.id, 'state', e.target.value)}
-                      className="w-full border px-2 py-1 rounded text-sm"
-                    />
-                  </td>
-                  <td className="px-6 py-4">
-                    <input
-                      type="text"
-                      value={location.zip_code}
-                      onChange={(e) => handleLocationChange(location.id, 'zip_code', e.target.value)}
-                      className="w-full border px-2 py-1 rounded text-sm"
-                    />
-                  </td>
-                  <td className="px-6 py-4 text-sm font-medium">
-                    <button
-                      className="text-red-600 hover:text-red-900"
-                      onClick={() => handleDeleteLocation(location.id)}
-                    >
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="flex justify-end space-x-4 mt-6">
-          <Button variant="outlineSecondary" onClick={handleAddLocation}>Add Location</Button>
-          <Button variant="primary" onClick={handleSaveLocations}>Save Locations</Button>
-        </div>
-      </SettingsCard>
-
-      {/* Service Settings */}
-      <SettingsCard title="Service Settings" description="Configure preparation time, serving hours, and tax" className="animate-fadeInUp delay-200">
-        <div className="flex justify-end mb-4">
-          {isServiceEditing ? (
-            <div className="flex space-x-4">
-              <Button variant="outlineSecondary" onClick={handleCancelServiceEdit}>Cancel</Button>
-              <Button variant="primary" onClick={handleSaveService}>Save Settings</Button>
-            </div>
-          ) : (
-            <Button variant="outlineSecondary" onClick={() => setIsServiceEditing(true)}>Edit</Button>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
-          <InputField
-            label="Preparation Time (minutes)"
-            value={serviceData.prepare_time}
-            readOnly={!isServiceEditing}
-            onChange={(e) => handleServiceInputChange('prepare_time', e.target.value)}
-          />
-          <InputField
-            label="Timezone"
-            value={serviceData.timezone}
-            readOnly={!isServiceEditing}
-            onChange={(e) => handleServiceInputChange('timezone', e.target.value)}
-          />
-          <InputField
-            label="Tax Rate (%)"
-            value={serviceData.tax_rate}
-            readOnly={!isServiceEditing}
-            onChange={(e) => handleServiceInputChange('tax_rate', e.target.value)}
-          />
-
-          <div className="md:col-span-2">
-            <h3 className="text-lg font-semibold mb-4">Serving Hours</h3>
-
-            {isServiceEditing && (
-              <div className="bg-blue-50 p-4 rounded-lg mb-6 border">
-                <h4 className="font-medium mb-3">Select Days</h4>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-                  {daysOfWeek.map(day => (
-                    <label key={day.key} className="flex items-center">
-                      <input
-                        type="checkbox"
-                        checked={daySelection[day.key]}
-                        onChange={() => handleDaySelectionChange(day.key)}
-                        className="mr-2 h-4 w-4 text-blue-600"
-                      />
-                      <span className="text-sm">{day.label}</span>
-                    </label>
-                  ))}
-                </div>
-                <div className="text-sm text-gray-500">{selectedDaysCount} day(s) selected</div>
+    <>
+      <div className="flex flex-col m-6 space-y-6">
+        {/* Restaurant Profile */}
+        <SettingsCard title="Restaurant Profile" className="animate-slideInTop">
+          <div className="flex justify-end mb-4">
+            {isEditing ? (
+              <div className="flex space-x-4">
+                <Button variant="outlineSecondary" onClick={handleCancelEdit}>Cancel</Button>
+                <Button variant="primary" onClick={confirmSaveProfile}>Save Changes</Button>
               </div>
+            ) : (
+              <Button variant="outlineSecondary" onClick={() => setIsEditing(true)}>Edit</Button>
             )}
+          </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {daysOfWeek.map(day => (
-                daySelection[day.key] && (
-                  <div key={day.key} className="bg-gray-50 p-4 rounded-lg border">
-                    <h4 className="font-medium capitalize mb-2">{day.label}</h4>
-                    <div className="flex items-center space-x-2">
-                      {isServiceEditing ? (
-                        <>
-                          <input
-                            type="time"
-                            value={serviceData.serving_hours[day.key]?.open || ''}
-                            onChange={(e) => handleServingHoursChange(day.key, 'open', e.target.value)}
-                            className="border px-2 py-1 rounded text-sm"
-                          />
-                          <span>to</span>
-                          <input
-                            type="time"
-                            value={serviceData.serving_hours[day.key]?.close || ''}
-                            onChange={(e) => handleServingHoursChange(day.key, 'close', e.target.value)}
-                            className="border px-2 py-1 rounded text-sm"
-                          />
-                        </>
-                      ) : (
-                        <>
-                          <span className="text-sm font-medium">
-                            {formatTimeForDisplay(serviceData.serving_hours[day.key]?.open) || 'Closed'}
-                          </span>
-                          <span>to</span>
-                          <span className="text-sm font-medium">
-                            {formatTimeForDisplay(serviceData.serving_hours[day.key]?.close) || 'Closed'}
-                          </span>
-                        </>
-                      )}
-                    </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
+            <InputField 
+              label="Restaurant Name" 
+              value={restaurantData.name}
+              readOnly={!isEditing}
+              onChange={(e) => handleInputChange('name', e.target.value)}
+            />
+            <InputField 
+              label="Owner Name" 
+              value={restaurantData.owner_name}
+              readOnly={!isEditing}
+              onChange={(e) => handleInputChange('owner_name', e.target.value)}
+            />
+            <InputField 
+              label="Contact Email" 
+              value={restaurantData.contact_email}
+              readOnly={!isEditing}
+              onChange={(e) => handleInputChange('contact_email', e.target.value)}
+            />
+            <InputField 
+              label="Contact Phone" 
+              value={restaurantData.contact_phone}
+              readOnly={!isEditing}
+              onChange={(e) => handleInputChange('contact_phone', e.target.value)}
+            />
+            <InputField 
+              label="Description" 
+              type="textarea"
+              value={restaurantData.description}
+              readOnly={!isEditing}
+              onChange={(e) => handleInputChange('description', e.target.value)}
+              className="md:col-span-2"
+            />
+          </div>
+        </SettingsCard>
+
+        {/* Locations */}
+        <SettingsCard title="Locations" description="Manage your restaurant locations" className="animate-fadeInUp delay-100">
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Address</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">City</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">State</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">ZIP</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {locationsData.map(location => (
+                  <tr key={location.id} className={location.isNew ? 'bg-blue-50' : ''}>
+                    <td className="px-6 py-4">
+                      <input
+                        type="text"
+                        value={location.name}
+                        onChange={(e) => handleLocationChange(location.id, 'name', e.target.value)}
+                        className="w-full border px-2 py-1 rounded text-sm"
+                      />
+                    </td>
+                    <td className="px-6 py-4">
+                      <input
+                        type="text"
+                        value={location.address}
+                        onChange={(e) => handleLocationChange(location.id, 'address', e.target.value)}
+                        className="w-full border px-2 py-1 rounded text-sm"
+                      />
+                    </td>
+                    <td className="px-6 py-4">
+                      <input
+                        type="text"
+                        value={location.city}
+                        onChange={(e) => handleLocationChange(location.id, 'city', e.target.value)}
+                        className="w-full border px-2 py-1 rounded text-sm"
+                      />
+                    </td>
+                    <td className="px-6 py-4">
+                      <input
+                        type="text"
+                        value={location.state}
+                        onChange={(e) => handleLocationChange(location.id, 'state', e.target.value)}
+                        className="w-full border px-2 py-1 rounded text-sm"
+                      />
+                    </td>
+                    <td className="px-6 py-4">
+                      <input
+                        type="text"
+                        value={location.zip_code}
+                        onChange={(e) => handleLocationChange(location.id, 'zip_code', e.target.value)}
+                        className="w-full border px-2 py-1 rounded text-sm"
+                      />
+                    </td>
+                    <td className="px-6 py-4 text-sm font-medium">
+                      <button
+                        className="text-red-600 hover:text-red-900"
+                        onClick={() => confirmDeleteLocation(location.id)}
+                      >
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="flex justify-end space-x-4 mt-6">
+            <Button variant="outlineSecondary" onClick={handleAddLocation}>Add Location</Button>
+            <Button variant="primary" onClick={confirmSaveLocations}>Save Locations</Button>
+          </div>
+        </SettingsCard>
+
+        {/* Service Settings */}
+        <SettingsCard title="Service Settings" description="Configure preparation time, serving hours, and tax" className="animate-fadeInUp delay-200">
+          <div className="flex justify-end mb-4">
+            {isServiceEditing ? (
+              <div className="flex space-x-4">
+                <Button variant="outlineSecondary" onClick={handleCancelServiceEdit}>Cancel</Button>
+                <Button variant="primary" onClick={confirmSaveService}>Save Settings</Button>
+              </div>
+            ) : (
+              <Button variant="outlineSecondary" onClick={() => setIsServiceEditing(true)}>Edit</Button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+            <InputField
+              label="Preparation Time (minutes)"
+              value={serviceData.prepare_time}
+              readOnly={!isServiceEditing}
+              onChange={(e) => handleServiceInputChange('prepare_time', e.target.value)}
+            />
+            <InputField
+              label="Timezone"
+              value={serviceData.timezone}
+              readOnly={!isServiceEditing}
+              onChange={(e) => handleServiceInputChange('timezone', e.target.value)}
+            />
+            <InputField
+              label="Tax Rate (%)"
+              value={serviceData.tax_rate}
+              readOnly={!isServiceEditing}
+              onChange={(e) => handleServiceInputChange('tax_rate', e.target.value)}
+            />
+
+            <div className="md:col-span-2">
+              <h3 className="text-lg font-semibold mb-4 text-textDark">Serving Hours</h3>
+
+              {isServiceEditing && (
+                <div className="bg-blue-50 p-4 rounded-lg mb-6 border border-blue-200">
+                  <h4 className="font-medium text-textDark mb-3">Select Days</h4>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                    {daysOfWeek.map(day => (
+                      <label key={day.key} className="flex items-center">
+                        <input
+                          type="checkbox"
+                          checked={daySelection[day.key]}
+                          onChange={() => handleDaySelectionChange(day.key)}
+                          className="mr-2 h-4 w-4 text-blue-600 rounded"
+                        />
+                        <span className="text-sm text-textDark">{day.label}</span>
+                      </label>
+                    ))}
                   </div>
-                )
-              ))}
+                  <div className="text-sm text-textMedium">{selectedDaysCount} day(s) selected</div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {daysOfWeek.map(day => (
+                  daySelection[day.key] && (
+                    <div key={day.key} className="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                      <h4 className="font-medium text-textDark capitalize mb-2">{day.label}</h4>
+                      <div className="flex items-center space-x-2">
+                        {isServiceEditing ? (
+                          <>
+                            <input
+                              type="time"
+                              value={serviceData.serving_hours[day.key]?.open || ''}
+                              onChange={(e) => handleServingHoursChange(day.key, 'open', e.target.value)}
+                              className="border border-gray-300 rounded px-2 py-1 text-sm"
+                            />
+                            <span className="text-textMedium">to</span>
+                            <input
+                              type="time"
+                              value={serviceData.serving_hours[day.key]?.close || ''}
+                              onChange={(e) => handleServingHoursChange(day.key, 'close', e.target.value)}
+                              className="border border-gray-300 rounded px-2 py-1 text-sm"
+                            />
+                          </>
+                        ) : (
+                          <>
+                            <span className="text-sm font-medium text-textDark">
+                              {formatTimeForDisplay(serviceData.serving_hours[day.key]?.open) || 'Closed'}
+                            </span>
+                            <span className="text-textMedium">to</span>
+                            <span className="text-sm font-medium text-textDark">
+                              {formatTimeForDisplay(serviceData.serving_hours[day.key]?.close) || 'Closed'}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  )
+                ))}
+              </div>
             </div>
           </div>
-        </div>
-      </SettingsCard>
-    </div>
+        </SettingsCard>
+      </div>
+
+      <ConfirmationDialog
+        isOpen={showConfirmDialog}
+        onClose={() => setShowConfirmDialog(false)}
+        onConfirm={() => {
+          dialogConfig.onConfirm();
+          setShowConfirmDialog(false);
+        }}
+        title={dialogConfig.title}
+        message={dialogConfig.message}
+      />
+    </>
   );
 };
 
