@@ -61,7 +61,7 @@ const Sidebar = () => {
         </nav>
       </div>
       <div className="mt-auto flex items-center p-3 space-x-3 bg-gray-100 rounded-lg cursor-pointer hover:bg-gray-200 transition-colors duration-200" onClick={() => navigate('/profile')}>
-        <img src="https://via.placeholder.com/32" alt="Profile" className="w-8 h-8 rounded-full object-cover" />
+        <img src="/avatar.png" alt="Profile" className="w-8 h-8 rounded-full object-cover" />
         <div>
           <p className="font-semibold text-textDark">Alex Nguyen</p>
           <p className="text-xs text-textMedium">Owner</p>

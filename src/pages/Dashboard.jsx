@@ -112,7 +112,7 @@ const Dashboard = () => {
   };
 
   return (
-    <div className="animate-fadeInUp p-6 rounded-2xl shadow-medium">
+    <div className="animate-fadeInUp m-6 p-6 rounded-2xl shadow-medium">
       <h2 className="text-3xl lg:text-4xl font-extrabold mb-6 text-textDark">Dashboard Overview</h2>
 
       {/* Metric Cards */}

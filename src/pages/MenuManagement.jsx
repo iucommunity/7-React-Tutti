@@ -55,7 +55,7 @@ const MenuManagement = () => {
   const handleResetCategory = () => alert('Category reset!');
 
   return (
-    <div className="flex flex-col space-y-6">
+    <div className="flex flex-col m-6 space-y-6">
       {/* Top Section: Search and New Item/Import CSV */}
       <div className="flex justify-end items-center animate-slideInTop">
         <div className="flex space-x-4">

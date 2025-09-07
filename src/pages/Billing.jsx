@@ -18,7 +18,7 @@ const Billing = () => {
   const handleSyncAccounts = () => alert('Accounts synced!');
 
   return (
-    <div className="flex flex-col space-y-6">
+    <div className="flex m-6 flex-col space-y-6">
       {/* Top Section: Payment Integration Overview and Connect Stripe */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Left Card: Payment Integration List */}

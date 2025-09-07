@@ -38,7 +38,7 @@ const RestaurantSettings = () => {
   };
 
   return (
-    <div className="flex flex-col space-y-6">
+    <div className="flex flex-col m-6 space-y-6">
       {/* Restaurant Profile Section */}
       <SettingsCard title="Restaurant Profile" className="animate-slideInTop">
         <div className="flex justify-end mb-4">
