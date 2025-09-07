@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import SettingsCard from './base/SettingsCard';
-import InputField from './base/InputField';
-import Button from './base/Button';
-import PaymentProviderCard from './base/PaymentProviderCard';
+import SettingsCard from '../components/base/SettingsCard';
+import InputField from '../components/base/InputField';
+import Button from '../components/base/Button';
+import PaymentProviderCard from '../components/base/PaymentProviderCard';
 
 const Billing = () => {
   const [stripeStatus, setStripeStatus] = useState('Not connected');

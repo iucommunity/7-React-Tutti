@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import SettingsCard from './base/SettingsCard';
-import InputField from './base/InputField';
-import Button from './base/Button';
-import ButtonGroup from './base/ButtonGroup';
-import AIPhoneNumberDisplay from './base/AIPhoneNumberDisplay';
-import PaymentGatewayCard from './base/PaymentGatewayCard';
+import SettingsCard from '../components/base/SettingsCard';
+import InputField from '../components/base/InputField';
+import Button from '../components/base/Button';
+import ButtonGroup from '../components/base/ButtonGroup';
+import AIPhoneNumberDisplay from '../components/base/AIPhoneNumberDisplay';
+import PaymentGatewayCard from '../components/base/PaymentGatewayCard';
 
 const RestaurantSettings = () => {
   const [activeTab, setActiveTab] = useState('general');

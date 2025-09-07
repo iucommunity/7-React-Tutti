@@ -68,13 +68,13 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen flex bg-gray-100">
+    <div className="min-h-screen w-full flex bg-gray-100">
       {/* Left side content */}
       <div className="hidden lg:flex w-1/2 items-center justify-center p-12 bg-white">
         <div className="max-w-md space-y-6">
           <div className="flex items-center space-x-2">
             {/* Placeholder for logo */}
-            <img src="/logo.svg" alt="AI Orders Logo" className="h-8" />
+            <img src="/logo.png" alt="AI Orders Logo" className="h-12" />
             <h1 className="text-2xl font-bold text-gray-900">AI Orders</h1>
           </div>
           <h2 className="text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">

@@ -8,7 +8,7 @@ const Sidebar = () => {
     <aside className="w-60 bg-cardBg text-textDark p-6 shadow-medium flex flex-col justify-between rounded-none border-r border-gray-200">
       <div>
         <div className="flex items-center px-2 mb-8">
-          <img src="/logo.svg" alt="AI Orders Logo" className="h-8 mr-2" />
+          <img src="/logo.png" alt="AI Orders Logo" className="h-12 mr-2" />
           <span className="text-xl font-bold text-textDark">AI Orders</span>
         </div>
         <nav>
@@ -55,17 +55,6 @@ const Sidebar = () => {
                 }
               >
                 Billing
-              </NavLink>
-            </li>
-            <li className="mb-2">
-              <NavLink
-                to="/payment-integration"
-                className={({ isActive }) =>
-                  `flex items-center p-3 rounded-lg text-base font-medium transition-colors duration-200
-                  ${isActive ? 'bg-accent text-primary' : 'text-textMedium hover:bg-gray-100'}`
-                }
-              >
-                Payment Integration
               </NavLink>
             </li>
           </ul>

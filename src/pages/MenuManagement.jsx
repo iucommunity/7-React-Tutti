@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import SettingsCard from './base/SettingsCard';
-import InputField from './base/InputField';
-import Button from './base/Button';
-import ButtonGroup from './base/ButtonGroup';
+import SettingsCard from '../components/base/SettingsCard';
+import InputField from '../components/base/InputField';
+import Button from '../components/base/Button';
+import ButtonGroup from '../components/base/ButtonGroup';
 
 const MenuManagement = () => {
   const [activeCategoryTab, setActiveCategoryTab] = useState('all');

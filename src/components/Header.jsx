@@ -15,7 +15,7 @@ const Header = () => {
   const renderHeaderContent = () => {
     if (location.pathname === '/billing') {
       return (
-        <header className="flex items-center justify-between p-6 border-b border-gray-200 bg-cardBg animate-slideInTop">
+        <header className="flex items-center justify-between p-4 border-b border-gray-200 bg-cardBg animate-slideInTop">
           <div className="relative flex-1 max-w-md mr-4">
             <input
               type="text"
@@ -39,7 +39,7 @@ const Header = () => {
       );
     } else {
       return (
-        <header className="flex items-center justify-between p-6 border-b border-gray-200 bg-cardBg animate-slideInTop">
+        <header className="flex items-center justify-between p-4 border-b border-gray-200 bg-cardBg animate-slideInTop">
           <div className="relative flex-1 max-w-md mr-4">
             <input
               type="text"

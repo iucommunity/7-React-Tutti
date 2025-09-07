@@ -1,38 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import { Routes, Route, useNavigate } from 'react-router-dom';
-import RestaurantSettings from './components/RestaurantSettings';
-import MenuManagement from './components/MenuManagement';
-import Billing from './components/Billing';
-import Dashboard from './components/Dashboard';
-import Profile from './components/Profile';
+import RestaurantSettings from './pages/RestaurantSettings.jsx';
+import MenuManagement from './pages/MenuManagement.jsx';
+import Billing from './pages/Billing.jsx';
+import Dashboard from './pages/Dashboard.jsx';
+import Profile from './pages/Profile.jsx';
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
-import Login from './components/Auth/Login.jsx';
-import Signup from './components/Auth/Signup.jsx';
+import Login from './pages/auth/Login.jsx';
+import Signup from './pages/auth/Signup.jsx';
 import { supabase } from './supabaseClient.jsx';
 
 function App() {
-  // console.log("App component is rendering..."); // Temporary debug log
-  // console.log("Supabase URL from env:", import.meta.env.VITE_SUPABASE_URL);
-  // console.log("Supabase Anon Key from env:", import.meta.env.VITE_SUPABASE_ANON_KEY);
   const [session, setSession] = useState(null);
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Temporary fetch test to check connectivity to Supabase URL
-    // const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-    // if (supabaseUrl) {
-    //   fetch(supabaseUrl)
-    //     .then(response => {
-    //       if (response.ok) {
-    //         console.log("Supabase base URL is reachable!");
-    //       } else {
-    //         console.error("Supabase base URL reachable, but returned status:", response.status, response.statusText);
-    //       }
-    //     })
-    //     .catch(error => console.error("Error reaching Supabase base URL:", error));
-    // }
-
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
     });
@@ -64,7 +47,7 @@ function App() {
       ) : (
         <div className="flex flex-col lg:flex-row w-full">
           <Sidebar />
-          <main className="flex-1 p-6 lg:p-8 animate-fadeIn">
+          <main className="flex-1 animate-fadeIn">
             <Header />
             <Routes>
               <Route path="/" element={<Dashboard />} />
