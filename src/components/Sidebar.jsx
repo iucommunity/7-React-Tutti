@@ -21,7 +21,18 @@ const Sidebar = () => {
                   ${isActive ? 'bg-accent text-primary' : 'text-textMedium hover:bg-gray-100'}`
                 }
               >
-                Dashboard
+                Overview
+              </NavLink>
+            </li>
+            <li className="mb-2">
+              <NavLink
+                to="/orders"
+                className={({ isActive }) =>
+                  `flex items-center p-3 rounded-lg text-base font-medium transition-colors duration-200
+                  ${isActive ? 'bg-accent text-primary' : 'text-textMedium hover:bg-gray-100'}`
+                }
+              >
+                Orders
               </NavLink>
             </li>
             <li className="mb-2">
