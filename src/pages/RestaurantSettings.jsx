@@ -1,141 +1,576 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import SettingsCard from '../components/base/SettingsCard';
 import InputField from '../components/base/InputField';
 import Button from '../components/base/Button';
-import ButtonGroup from '../components/base/ButtonGroup';
-import AIPhoneNumberDisplay from '../components/base/AIPhoneNumberDisplay';
-import PaymentGatewayCard from '../components/base/PaymentGatewayCard';
+import { supabase } from '../supabaseClient';
 
 const RestaurantSettings = () => {
-  const [activeTab, setActiveTab] = useState('general');
+  const [isEditing, setIsEditing] = useState(false);
+  const [isServiceEditing, setIsServiceEditing] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const handleSaveProfile = () => {
-    alert('Restaurant profile saved!');
+  // Original data states
+  const [originalRestaurantData, setOriginalRestaurantData] = useState({});
+  const [originalServiceData, setOriginalServiceData] = useState({});
+  const [originalLocationsData, setOriginalLocationsData] = useState([]);
+
+  // Current data states
+  const [restaurantData, setRestaurantData] = useState({
+    name: '',
+    owner_name: '',
+    contact_email: '',
+    contact_phone: '',
+    description: ''
+  });
+
+  const [locationsData, setLocationsData] = useState([]);
+  const [serviceData, setServiceData] = useState({
+    prepare_time: '',
+    timezone: 'PST (UTC-8)',
+    tax_rate: '',
+    serving_hours: {}
+  });
+
+  const [daySelection, setDaySelection] = useState({});
+
+  useEffect(() => {
+    fetchRestaurantData();
+    fetchLocationsData();
+    fetchServiceData();
+  }, []);
+
+  const fetchRestaurantData = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('restaurants')
+        .select('*')
+        .single();
+
+      if (error) throw error;
+
+      if (data) {
+        const formatted = {
+          name: data.name || '',
+          owner_name: data.owner_name || '',
+          contact_email: data.contact_email || '',
+          contact_phone: data.contact_phone || '',
+          description: data.description || ''
+        };
+        setRestaurantData(formatted);
+        setOriginalRestaurantData(formatted);
+      }
+    } catch (error) {
+      console.error('Error fetching restaurant data:', error);
+    }
   };
 
-  const handleResetProfile = () => {
-    alert('Restaurant profile reset!');
+  const fetchLocationsData = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('locations')
+        .select('*')
+        .order('created_at', { ascending: true });
+
+      if (error) throw error;
+
+      if (data) {
+        setLocationsData(data);
+        setOriginalLocationsData(data);
+      }
+    } catch (error) {
+      console.error('Error fetching locations data:', error);
+    }
   };
 
-  const handleSaveDelivery = () => {
-    alert('Delivery settings saved!');
+  const fetchServiceData = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('service_settings')
+        .select('*')
+        .single();
+
+      if (error) throw error;
+
+      if (data) {
+        const formatted = {
+          prepare_time: data.prepare_time || '15',
+          timezone: data.timezone || 'PST (UTC-8)',
+          tax_rate: data.tax_rate || '8.5',
+          serving_hours: data.serving_hours || {}
+        };
+        setServiceData(formatted);
+        setOriginalServiceData(formatted);
+
+        const initialDaySelection = {};
+        daysOfWeek.forEach(day => {
+          initialDaySelection[day.key] = !!formatted.serving_hours[day.key];
+        });
+        setDaySelection(initialDaySelection);
+      }
+      setIsLoading(false);
+    } catch (error) {
+      console.error('Error fetching service data:', error);
+      setIsLoading(false);
+    }
   };
 
-  const handleResetDelivery = () => {
-    alert('Delivery settings reset!');
+  /** ---------------- Restaurant Profile ---------------- */
+  const handleSaveProfile = async () => {
+    try {
+      const { error } = await supabase
+        .from('restaurants')
+        .update(restaurantData)
+        .eq('id', 1);
+
+      if (error) throw error;
+
+      alert('Restaurant profile saved successfully!');
+      setIsEditing(false);
+      setOriginalRestaurantData(restaurantData);
+    } catch (error) {
+      console.error('Error saving restaurant data:', error);
+      alert('Error saving restaurant data');
+    }
   };
 
-  const handleConnectStripe = () => {
-    alert('Connecting to Stripe...');
+  const handleCancelEdit = () => {
+    setRestaurantData(originalRestaurantData);
+    setIsEditing(false);
   };
 
-  const handleManageStripe = () => {
-    alert('Managing Stripe connection...');
+  /** ---------------- Service Settings ---------------- */
+  const handleSaveService = async () => {
+    if (!window.confirm('Are you sure you want to update the service settings?')) return;
+
+    try {
+      const { error } = await supabase
+        .from('service_settings')
+        .update(serviceData)
+        .eq('id', 1);
+
+      if (error) throw error;
+
+      alert('Service settings saved successfully!');
+      setIsServiceEditing(false);
+      setOriginalServiceData(serviceData);
+    } catch (error) {
+      console.error('Error saving service data:', error);
+      alert('Error saving service data');
+    }
   };
 
-  const handleConnectSquare = () => {
-    alert('Connecting to Square...');
+  const handleCancelServiceEdit = () => {
+    setIsServiceEditing(false); // Exit edit mode
+
+    setServiceData(originalServiceData);
+
+    const resetDaySelection = {};
+    daysOfWeek.forEach(day => {
+      resetDaySelection[day.key] = !!originalServiceData.serving_hours[day.key];
+    });
+    // console.log("Reset Day Selection:", resetDaySelection)
+    setDaySelection(resetDaySelection);
   };
+
+  /** ---------------- Locations ---------------- */
+  const handleAddLocation = () => {
+    const newLocationRow = {
+      id: `new-${Date.now()}`,
+      name: '',
+      address: '',
+      city: '',
+      state: '',
+      zip_code: '',
+      isNew: true
+    };
+    setLocationsData([...locationsData, newLocationRow]);
+  };
+
+  const handleLocationChange = (id, field, value) => {
+    setLocationsData(locationsData.map(location =>
+      location.id === id ? { ...location, [field]: value } : location
+    ));
+  };
+
+  const handleSaveLocations = async () => {
+    try {
+      // Separate new and existing locations
+      const newLocations = locationsData.filter(l => l.isNew);
+      const existingLocations = locationsData.filter(l => !l.isNew);
+
+      // Insert new locations
+      if (newLocations.length > 0) {
+        const { data: userData } = await supabase.auth.getUser();
+
+        const { data, error } = await supabase
+          .from('locations')
+          .insert(
+            newLocations.map(l => ({
+              name: l.name,
+              address: l.address,
+              city: l.city,
+              state: l.state,
+              zip_code: l.zip_code,
+              user_id: userData.user.id
+            }))
+          )
+          .select();
+
+        if (error) throw error;
+
+        if (data) {
+          // Replace temp IDs with real DB IDs
+          const updatedList = locationsData.filter(l => !l.isNew).concat(data);
+          setLocationsData(updatedList);
+          setOriginalLocationsData(updatedList);
+        }
+      }
+
+      // Update existing locations
+      for (const loc of existingLocations) {
+        const { error } = await supabase
+          .from('locations')
+          .update({
+            name: loc.name,
+            address: loc.address,
+            city: loc.city,
+            state: loc.state,
+            zip_code: loc.zip_code
+          })
+          .eq('id', loc.id);
+
+        if (error) throw error;
+      }
+
+      alert('Locations saved successfully!');
+    } catch (error) {
+      console.error('Error saving locations:', error);
+      alert('Error saving locations');
+    }
+  };
+
+  const handleDeleteLocation = async (id) => {
+    if (!window.confirm('Are you sure you want to delete this location?')) return;
+
+    try {
+      if (id.startsWith('new-')) {
+        setLocationsData(locationsData.filter(l => l.id !== id));
+        return;
+      }
+
+      const { error } = await supabase
+        .from('locations')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+
+      const updated = locationsData.filter(l => l.id !== id);
+      setLocationsData(updated);
+      setOriginalLocationsData(updated);
+
+      alert('Location deleted successfully!');
+    } catch (error) {
+      console.error('Error deleting location:', error);
+      alert('Error deleting location');
+    }
+  };
+
+  /** ---------------- Handlers ---------------- */
+  const handleInputChange = (field, value) => {
+    setRestaurantData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleServiceInputChange = (field, value) => {
+    setServiceData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleDaySelectionChange = (day) => {
+    const newSelection = { ...daySelection, [day]: !daySelection[day] };
+    setDaySelection(newSelection);
+
+    if (!newSelection[day]) {
+      const updated = { ...serviceData.serving_hours };
+      delete updated[day];
+      setServiceData(prev => ({ ...prev, serving_hours: updated }));
+    } else {
+      setServiceData(prev => ({
+        ...prev,
+        serving_hours: {
+          ...prev.serving_hours,
+          [day]: { open: '09:00', close: '21:00' }
+        }
+      }));
+    }
+  };
+
+  const handleServingHoursChange = (day, field, value) => {
+    setServiceData(prev => ({
+      ...prev,
+      serving_hours: {
+        ...prev.serving_hours,
+        [day]: {
+          ...prev.serving_hours[day],
+          [field]: value
+        }
+      }
+    }));
+  };
+
+  const formatTimeForDisplay = (time) => {
+    if (!time) return '';
+    const [hours, minutes] = time.split(':');
+    const hourInt = parseInt(hours, 10);
+    const period = hourInt >= 12 ? 'PM' : 'AM';
+    const displayHour = hourInt % 12 || 12;
+    return `${displayHour}:${minutes} ${period}`;
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col m-6 space-y-6">
+        <div className="animate-pulse bg-cardBg p-6 rounded-2xl shadow-medium h-64 flex items-center justify-center">
+          <p className="text-textDark text-xl">Loading settings...</p>
+        </div>
+      </div>
+    );
+  }
+
+  const daysOfWeek = [
+    { key: 'monday', label: 'Monday' },
+    { key: 'tuesday', label: 'Tuesday' },
+    { key: 'wednesday', label: 'Wednesday' },
+    { key: 'thursday', label: 'Thursday' },
+    { key: 'friday', label: 'Friday' },
+    { key: 'saturday', label: 'Saturday' },
+    { key: 'sunday', label: 'Sunday' }
+  ];
+
+  const selectedDaysCount = Object.values(daySelection).filter(Boolean).length;
 
   return (
     <div className="flex flex-col m-6 space-y-6">
-      {/* Restaurant Profile Section */}
+      {/* Restaurant Profile */}
       <SettingsCard title="Restaurant Profile" className="animate-slideInTop">
         <div className="flex justify-end mb-4">
-          <ButtonGroup
-            buttons={[
-              { id: 'general', label: 'General' },
-              { id: 'hours', label: 'Hours' },
-              { id: 'delivery', label: 'Delivery' },
-            ]}
-            active={activeTab}
-            onButtonClick={setActiveTab}
-            className="shadow-medium"
-          />
+          {isEditing ? (
+            <div className="flex space-x-4">
+              <Button variant="outlineSecondary" onClick={handleCancelEdit}>Cancel</Button>
+              <Button variant="primary" onClick={handleSaveProfile}>Save Changes</Button>
+            </div>
+          ) : (
+            <Button variant="outlineSecondary" onClick={() => setIsEditing(true)}>Edit</Button>
+          )}
         </div>
 
-        {activeTab === 'general' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
-            <InputField label="Restaurant Name" id="restaurant-name" defaultValue="Pasta & Co." />
-            <InputField label="Opening Hours" id="opening-hours-display" defaultValue="Mon - Thu" readOnly />
-
-            <InputField label="Address" id="address" defaultValue="125 Market St, San Francisco, CA" />
-            <InputField label="Timezone" id="timezone-display" defaultValue="PST (UTC-8)" readOnly />
-
-            <InputField label="City" id="city" defaultValue="San Francisco" />
-            <InputField label="ZIP Code" id="zip-code" defaultValue="94105" />
-
-            <InputField label="Contact Phone" id="contact-phone" defaultValue="(415) 555-0134" />
-            <InputField label="Email" id="email" defaultValue="hello@pastaandco.com" />
-
-            <InputField label="Description" id="description" type="textarea" defaultValue="Cozy neighborhood spot serving handmade pasta and Italian classics." className="md:col-span-2" />
-          </div>
-        )}
-
-        {activeTab === 'hours' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
-            <InputField label="Timezone" id="hours-timezone" defaultValue="PST (UTC-8)" readOnly />
-            <div className="flex items-center space-x-2">
-              <InputField id="mon-thu-hours" defaultValue="11:00 - 22:00" readOnly className="flex-1" />
-              <Button variant="outlineSecondary" className="text-sm">Edit Hours</Button>
-            </div>
-            <div className="md:col-span-2"/> {/* Spacer */}
-            <InputField label="Fri - Sat" id="fri-sat-hours" defaultValue="11:00 - 23:00" readOnly />
-            <InputField label="Sun" id="sun-hours" defaultValue="11:00 - 21:00" readOnly />
-          </div>
-        )}
-
-        {activeTab === 'delivery' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
-            <div>
-              <label className="block text-textDark text-lg font-semibold mb-2">AI Phone Number</label>
-              <AIPhoneNumberDisplay phoneNumber="+1 (628) 555-9012" />
-              <p className="text-sm text-textMedium mt-2">Use this number for customer inquiries and automated orders.</p>
-            </div>
-          </div>
-        )}
-
-        <div className="flex justify-end space-x-4 mt-6">
-          <Button variant="outlineSecondary" onClick={handleResetProfile}>Reset</Button>
-          <Button variant="primary" onClick={handleSaveProfile}>Save Profile</Button>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
+          <InputField 
+            label="Restaurant Name" 
+            value={restaurantData.name}
+            readOnly={!isEditing}
+            onChange={(e) => handleInputChange('name', e.target.value)}
+          />
+          <InputField 
+            label="Owner Name" 
+            value={restaurantData.owner_name}
+            readOnly={!isEditing}
+            onChange={(e) => handleInputChange('owner_name', e.target.value)}
+          />
+          <InputField 
+            label="Contact Email" 
+            value={restaurantData.contact_email}
+            readOnly={!isEditing}
+            onChange={(e) => handleInputChange('contact_email', e.target.value)}
+          />
+          <InputField 
+            label="Contact Phone" 
+            value={restaurantData.contact_phone}
+            readOnly={!isEditing}
+            onChange={(e) => handleInputChange('contact_phone', e.target.value)}
+          />
+          <InputField 
+            label="Description" 
+            type="textarea"
+            value={restaurantData.description}
+            readOnly={!isEditing}
+            onChange={(e) => handleInputChange('description', e.target.value)}
+            className="md:col-span-2"
+          />
         </div>
       </SettingsCard>
 
-      {/* Delivery & Pickup Section */}
-      <SettingsCard title="Delivery & Pickup" description="Define service radius and methods" className="animate-fadeInUp delay-100">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-4">
-          <InputField label="Delivery Radius" id="delivery-radius" defaultValue="5 miles" readOnly />
-          <InputField label="Delivery Fee" id="delivery-fee" defaultValue="$3.99" readOnly />
-          <div className="lg:col-span-1"/>
-          <InputField label="Pickup Prep Time" id="pickup-prep-time" defaultValue="10 min" readOnly />
-          <InputField label="Delivery Prep Time" id="delivery-prep-time" defaultValue="25 min" readOnly />
-
-          {/* Service Area Map Placeholder */}
-          <div className="md:col-span-2 lg:col-span-1 bg-gray-100 rounded-lg h-64 flex items-center justify-center text-textMedium animate-zoomIn">
-            Service Area Map Placeholder
-          </div>
+      {/* Locations */}
+      <SettingsCard title="Locations" description="Manage your restaurant locations" className="animate-fadeInUp delay-100">
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Address</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">City</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">State</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">ZIP</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {locationsData.map(location => (
+                <tr key={location.id} className={location.isNew ? 'bg-blue-50' : ''}>
+                  <td className="px-6 py-4">
+                    <input
+                      type="text"
+                      value={location.name}
+                      onChange={(e) => handleLocationChange(location.id, 'name', e.target.value)}
+                      className="w-full border px-2 py-1 rounded text-sm"
+                    />
+                  </td>
+                  <td className="px-6 py-4">
+                    <input
+                      type="text"
+                      value={location.address}
+                      onChange={(e) => handleLocationChange(location.id, 'address', e.target.value)}
+                      className="w-full border px-2 py-1 rounded text-sm"
+                    />
+                  </td>
+                  <td className="px-6 py-4">
+                    <input
+                      type="text"
+                      value={location.city}
+                      onChange={(e) => handleLocationChange(location.id, 'city', e.target.value)}
+                      className="w-full border px-2 py-1 rounded text-sm"
+                    />
+                  </td>
+                  <td className="px-6 py-4">
+                    <input
+                      type="text"
+                      value={location.state}
+                      onChange={(e) => handleLocationChange(location.id, 'state', e.target.value)}
+                      className="w-full border px-2 py-1 rounded text-sm"
+                    />
+                  </td>
+                  <td className="px-6 py-4">
+                    <input
+                      type="text"
+                      value={location.zip_code}
+                      onChange={(e) => handleLocationChange(location.id, 'zip_code', e.target.value)}
+                      className="w-full border px-2 py-1 rounded text-sm"
+                    />
+                  </td>
+                  <td className="px-6 py-4 text-sm font-medium">
+                    <button
+                      className="text-red-600 hover:text-red-900"
+                      onClick={() => handleDeleteLocation(location.id)}
+                    >
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
+
         <div className="flex justify-end space-x-4 mt-6">
-          <Button variant="outlineSecondary" onClick={handleResetDelivery}>Reset</Button>
-          <Button variant="primary" onClick={handleSaveDelivery}>Save Delivery</Button>
+          <Button variant="outlineSecondary" onClick={handleAddLocation}>Add Location</Button>
+          <Button variant="primary" onClick={handleSaveLocations}>Save Locations</Button>
         </div>
       </SettingsCard>
 
-      {/* Payment Integration Section */}
-      <SettingsCard title="Payment Integration" description="Connect a gateway to accept orders" className="animate-fadeInUp delay-200">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <PaymentGatewayCard
-            gatewayName="Stripe"
-            status="Not Connected"
-            onConnect={handleConnectStripe}
-            isConnected={false}
+      {/* Service Settings */}
+      <SettingsCard title="Service Settings" description="Configure preparation time, serving hours, and tax" className="animate-fadeInUp delay-200">
+        <div className="flex justify-end mb-4">
+          {isServiceEditing ? (
+            <div className="flex space-x-4">
+              <Button variant="outlineSecondary" onClick={handleCancelServiceEdit}>Cancel</Button>
+              <Button variant="primary" onClick={handleSaveService}>Save Settings</Button>
+            </div>
+          ) : (
+            <Button variant="outlineSecondary" onClick={() => setIsServiceEditing(true)}>Edit</Button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+          <InputField
+            label="Preparation Time (minutes)"
+            value={serviceData.prepare_time}
+            readOnly={!isServiceEditing}
+            onChange={(e) => handleServiceInputChange('prepare_time', e.target.value)}
           />
-          <PaymentGatewayCard
-            gatewayName="Square"
-            status="Not Connected"
-            onConnect={handleConnectSquare}
-            isConnected={false}
+          <InputField
+            label="Timezone"
+            value={serviceData.timezone}
+            readOnly={!isServiceEditing}
+            onChange={(e) => handleServiceInputChange('timezone', e.target.value)}
           />
+          <InputField
+            label="Tax Rate (%)"
+            value={serviceData.tax_rate}
+            readOnly={!isServiceEditing}
+            onChange={(e) => handleServiceInputChange('tax_rate', e.target.value)}
+          />
+
+          <div className="md:col-span-2">
+            <h3 className="text-lg font-semibold mb-4">Serving Hours</h3>
+
+            {isServiceEditing && (
+              <div className="bg-blue-50 p-4 rounded-lg mb-6 border">
+                <h4 className="font-medium mb-3">Select Days</h4>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                  {daysOfWeek.map(day => (
+                    <label key={day.key} className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={daySelection[day.key]}
+                        onChange={() => handleDaySelectionChange(day.key)}
+                        className="mr-2 h-4 w-4 text-blue-600"
+                      />
+                      <span className="text-sm">{day.label}</span>
+                    </label>
+                  ))}
+                </div>
+                <div className="text-sm text-gray-500">{selectedDaysCount} day(s) selected</div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {daysOfWeek.map(day => (
+                daySelection[day.key] && (
+                  <div key={day.key} className="bg-gray-50 p-4 rounded-lg border">
+                    <h4 className="font-medium capitalize mb-2">{day.label}</h4>
+                    <div className="flex items-center space-x-2">
+                      {isServiceEditing ? (
+                        <>
+                          <input
+                            type="time"
+                            value={serviceData.serving_hours[day.key]?.open || ''}
+                            onChange={(e) => handleServingHoursChange(day.key, 'open', e.target.value)}
+                            className="border px-2 py-1 rounded text-sm"
+                          />
+                          <span>to</span>
+                          <input
+                            type="time"
+                            value={serviceData.serving_hours[day.key]?.close || ''}
+                            onChange={(e) => handleServingHoursChange(day.key, 'close', e.target.value)}
+                            className="border px-2 py-1 rounded text-sm"
+                          />
+                        </>
+                      ) : (
+                        <>
+                          <span className="text-sm font-medium">
+                            {formatTimeForDisplay(serviceData.serving_hours[day.key]?.open) || 'Closed'}
+                          </span>
+                          <span>to</span>
+                          <span className="text-sm font-medium">
+                            {formatTimeForDisplay(serviceData.serving_hours[day.key]?.close) || 'Closed'}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                )
+              ))}
+            </div>
+          </div>
         </div>
       </SettingsCard>
     </div>
