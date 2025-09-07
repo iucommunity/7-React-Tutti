@@ -10,18 +10,18 @@ export default {
         sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Arial', '"Noto Sans"', 'sans-serif', '"Apple Color Emoji"', '"Segoe UI Emoji"', '"Segoe UI Symbol"', '"Noto Color Emoji"'],
       },
       colors: {
-        primary: '#7f51e0',
-        secondary: '#5236ad',
-        accent: '#ff8c00',
-        backgroundLight: '#f0f2f5',
-        cardBg: '#ffffff',
-        textDark: '#333333',
-        textMedium: '#666666',
-        textLight: '#cccccc',
-        success: '#28a744',
-        danger: '#dc3545',
-        warning: '#ffc107',
-        info: '#17a2b8',
+        primary: '#37A3A3',
+        secondary: '#2e8282', // A darker shade of primary
+        accent: '#f0f8ff', // Light blue/white for accents, dashboard highlights
+        backgroundLight: '#F4F6F9', // Main background color
+        cardBg: '#ffffff', // White for cards and sidebar
+        textDark: '#212121', // Darker text
+        textMedium: '#616161', // Medium gray text
+        textLight: '#9e9e9e', // Lighter gray text
+        success: '#4CAF50', // Green for positive indicators
+        danger: '#EF5350', // Red for negative indicators
+        warning: '#FFCA28', // Amber for warnings
+        info: '#29B6F6', // Light blue for info
       },
       borderRadius: {
         'xl': '1rem',
