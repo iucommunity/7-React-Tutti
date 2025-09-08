@@ -3,12 +3,14 @@ import SettingsCard from '../components/base/SettingsCard';
 import InputField from '../components/base/InputField';
 import Button from '../components/base/Button';
 import ConfirmationDialog from '../components/base/ConfirmationDialog';
+import Alert from '../components/base/Alert';
 import { supabase } from '../supabaseClient';
 
 const RestaurantSettings = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [isServiceEditing, setIsServiceEditing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [userId, setUserId] = useState(null);
 
   // Confirmation dialog state
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
@@ -18,6 +20,14 @@ const RestaurantSettings = () => {
     onConfirm: () => {}
   });
 
+  // Alert state
+  const [alert, setAlert] = useState({
+    isOpen: false,
+    type: 'success',
+    title: '',
+    message: ''
+  });
+
   // Original data states
   const [originalRestaurantData, setOriginalRestaurantData] = useState({});
   const [originalServiceData, setOriginalServiceData] = useState({});
@@ -25,8 +35,7 @@ const RestaurantSettings = () => {
 
   // Current data states
   const [restaurantData, setRestaurantData] = useState({
-    name: '',
-    owner_name: '',
+    restaurant_name: '',
     contact_email: '',
     contact_phone: '',
     description: ''
@@ -42,31 +51,73 @@ const RestaurantSettings = () => {
 
   const [daySelection, setDaySelection] = useState({});
 
+  const daysOfWeek = [
+    { key: 'monday', label: 'Monday' },
+    { key: 'tuesday', label: 'Tuesday' },
+    { key: 'wednesday', label: 'Wednesday' },
+    { key: 'thursday', label: 'Thursday' },
+    { key: 'friday', label: 'Friday' },
+    { key: 'saturday', label: 'Saturday' },
+    { key: 'sunday', label: 'Sunday' }
+  ];
+
   useEffect(() => {
-    fetchRestaurantData();
-    fetchLocationsData();
-    fetchServiceData();
+    const loadUser = async () => {
+      const { data, error } = await supabase.auth.getUser();
+      if (!error && data?.user) {
+        setUserId(data.user.id);
+      } else {
+        console.error('Error loading user:', error);
+      }
+    };
+    loadUser();
   }, []);
+
+  useEffect(() => {
+    if (userId) {
+      fetchRestaurantData();
+      fetchLocationsData();
+    }
+    fetchServiceData();
+  }, [userId]);
 
   const showConfirmation = (title, message, onConfirm) => {
     setDialogConfig({ title, message, onConfirm });
     setShowConfirmDialog(true);
   };
 
+  const showAlert = (type, title, message) => {
+    setAlert({
+      isOpen: true,
+      type,
+      title,
+      message
+    });
+  };
+
+  const closeAlert = () => {
+    setAlert(prev => ({ ...prev, isOpen: false }));
+  };
+
   const fetchRestaurantData = async () => {
     try {
+      if (!userId) return;
+
       const { data, error } = await supabase
         .from('restaurants')
         .select('*')
+        .eq('user_id', userId)
         .single();
 
-      if (error) throw error;
+      if (error) {
+        console.error('Error fetching restaurant data:', error);
+        throw error;
+      }
 
       if (data) {
         const formatted = {
-          name: data.name || '',
-          owner_name: data.owner_name || '',
-          contact_email: data.contact_email || '',
+          restaurant_name: data.restaurant_name || '',
+          contact_email: data.email || '',
           contact_phone: data.contact_phone || '',
           description: data.description || ''
         };
@@ -80,12 +131,34 @@ const RestaurantSettings = () => {
 
   const fetchLocationsData = async () => {
     try {
+      if (!userId) return;
+
+      // First get the restaurant for this user
+      const { data: restaurantData, error: restaurantError } = await supabase
+        .from('restaurants')
+        .select('id')
+        .eq('user_id', userId)
+        .single();
+
+      if (restaurantError) {
+        console.error('Error fetching restaurant for locations:', restaurantError);
+        throw restaurantError;
+      }
+      if (!restaurantData) {
+        return;
+      }
+
+      // Then get locations for this restaurant
       const { data, error } = await supabase
-        .from('locations')
+        .from('restaurant_locations')
         .select('*')
+        .eq('restaurant_id', restaurantData.id)
         .order('created_at', { ascending: true });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Error fetching locations:', error);
+        throw error;
+      }
 
       if (data) {
         setLocationsData(data);
@@ -131,19 +204,26 @@ const RestaurantSettings = () => {
   /** ---------------- Restaurant Profile ---------------- */
   const handleSaveProfile = async () => {
     try {
+      if (!userId) return;
+
       const { error } = await supabase
         .from('restaurants')
-        .update(restaurantData)
-        .eq('id', 1);
+        .update({
+          restaurant_name: restaurantData.restaurant_name,
+          email: restaurantData.contact_email,
+          contact_phone: restaurantData.contact_phone,
+          description: restaurantData.description
+        })
+        .eq('user_id', userId);
 
       if (error) throw error;
 
-      alert('Restaurant profile saved successfully!');
+      showAlert('success', 'Success', 'Restaurant profile saved successfully!');
       setIsEditing(false);
       setOriginalRestaurantData(restaurantData);
     } catch (error) {
       console.error('Error saving restaurant data:', error);
-      alert('Error saving restaurant data');
+      showAlert('error', 'Error', 'Failed to save restaurant data. Please try again.');
     }
   };
 
@@ -170,12 +250,12 @@ const RestaurantSettings = () => {
 
       if (error) throw error;
 
-      alert('Service settings saved successfully!');
+      showAlert('success', 'Success', 'Service settings saved successfully!');
       setIsServiceEditing(false);
       setOriginalServiceData(serviceData);
     } catch (error) {
       console.error('Error saving service data:', error);
-      alert('Error saving service data');
+      showAlert('error', 'Error', 'Failed to save service settings. Please try again.');
     }
   };
 
@@ -188,14 +268,20 @@ const RestaurantSettings = () => {
   };
 
   const handleCancelServiceEdit = () => {
-    setIsServiceEditing(false);
-    setServiceData(originalServiceData);
+    try {
+      setIsServiceEditing(false);
+      setServiceData(originalServiceData);
 
-    const resetDaySelection = {};
-    daysOfWeek.forEach(day => {
-      resetDaySelection[day.key] = !!originalServiceData.serving_hours[day.key];
-    });
-    setDaySelection(resetDaySelection);
+      const resetDaySelection = {};
+      daysOfWeek.forEach(day => {
+        resetDaySelection[day.key] = !!(originalServiceData.serving_hours && originalServiceData.serving_hours[day.key]);
+      });
+      setDaySelection(resetDaySelection);
+    } catch (error) {
+      console.error('Error canceling service edit:', error);
+      // Fallback: just exit edit mode
+      setIsServiceEditing(false);
+    }
   };
 
   /** ---------------- Locations ---------------- */
@@ -226,10 +312,20 @@ const RestaurantSettings = () => {
 
       // Insert new locations
       if (newLocations.length > 0) {
-        const { data: userData } = await supabase.auth.getUser();
+        if (!userId) return;
+
+        // First get the restaurant for this user
+        const { data: restaurantData, error: restaurantError } = await supabase
+          .from('restaurants')
+          .select('id')
+          .eq('user_id', userId)
+          .single();
+
+        if (restaurantError) throw restaurantError;
+        if (!restaurantData) return;
 
         const { data, error } = await supabase
-          .from('locations')
+          .from('restaurant_locations')
           .insert(
             newLocations.map(l => ({
               name: l.name,
@@ -237,7 +333,7 @@ const RestaurantSettings = () => {
               city: l.city,
               state: l.state,
               zip_code: l.zip_code,
-              user_id: userData.user.id
+              restaurant_id: restaurantData.id
             }))
           )
           .select();
@@ -255,7 +351,7 @@ const RestaurantSettings = () => {
       // Update existing locations
       for (const loc of existingLocations) {
         const { error } = await supabase
-          .from('locations')
+          .from('restaurant_locations')
           .update({
             name: loc.name,
             address: loc.address,
@@ -268,10 +364,10 @@ const RestaurantSettings = () => {
         if (error) throw error;
       }
 
-      alert('Locations saved successfully!');
+      showAlert('success', 'Success', 'Locations saved successfully!');
     } catch (error) {
       console.error('Error saving locations:', error);
-      alert('Error saving locations');
+      showAlert('error', 'Error', 'Failed to save locations. Please try again.');
     }
   };
 
@@ -291,7 +387,7 @@ const RestaurantSettings = () => {
       }
 
       const { error } = await supabase
-        .from('locations')
+        .from('restaurant_locations')
         .delete()
         .eq('id', id);
 
@@ -301,10 +397,10 @@ const RestaurantSettings = () => {
       setLocationsData(updated);
       setOriginalLocationsData(updated);
 
-      alert('Location deleted successfully!');
+      showAlert('success', 'Success', 'Location deleted successfully!');
     } catch (error) {
       console.error('Error deleting location:', error);
-      alert('Error deleting location');
+      showAlert('error', 'Error', 'Failed to delete location. Please try again.');
     }
   };
 
@@ -376,16 +472,6 @@ const RestaurantSettings = () => {
     );
   }
 
-  const daysOfWeek = [
-    { key: 'monday', label: 'Monday' },
-    { key: 'tuesday', label: 'Tuesday' },
-    { key: 'wednesday', label: 'Wednesday' },
-    { key: 'thursday', label: 'Thursday' },
-    { key: 'friday', label: 'Friday' },
-    { key: 'saturday', label: 'Saturday' },
-    { key: 'sunday', label: 'Sunday' }
-  ];
-
   const selectedDaysCount = Object.values(daySelection).filter(Boolean).length;
 
   return (
@@ -407,15 +493,9 @@ const RestaurantSettings = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
             <InputField 
               label="Restaurant Name" 
-              value={restaurantData.name}
+              value={restaurantData.restaurant_name}
               readOnly={!isEditing}
-              onChange={(e) => handleInputChange('name', e.target.value)}
-            />
-            <InputField 
-              label="Owner Name" 
-              value={restaurantData.owner_name}
-              readOnly={!isEditing}
-              onChange={(e) => handleInputChange('owner_name', e.target.value)}
+              onChange={(e) => handleInputChange('restaurant_name', e.target.value)}
             />
             <InputField 
               label="Contact Email" 
@@ -625,6 +705,14 @@ const RestaurantSettings = () => {
         }}
         title={dialogConfig.title}
         message={dialogConfig.message}
+      />
+
+      <Alert
+        isOpen={alert.isOpen}
+        onClose={closeAlert}
+        type={alert.type}
+        title={alert.title}
+        message={alert.message}
       />
     </>
   );
