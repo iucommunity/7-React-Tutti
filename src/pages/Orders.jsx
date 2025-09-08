@@ -4,6 +4,7 @@ import SettingsCard from '../components/base/SettingsCard';
 import Button from '../components/base/Button';
 import Alert from '../components/base/Alert';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useRestaurantData } from '../hooks/useRestaurantData';
 import { 
   LineChart, 
   Line, 
@@ -51,9 +52,8 @@ import {
 } from 'lucide-react';
 
 const Orders = () => {
-  // Authentication and restaurant state
-  const [userId, setUserId] = useState(null);
-  const [restaurantId, setRestaurantId] = useState(null);
+  // Use the new auth context
+  const { user, restaurantData, restaurantId, loading: authLoading } = useRestaurantData();
   const [isLoading, setIsLoading] = useState(true);
 
   // Time period state
@@ -98,23 +98,12 @@ const Orders = () => {
     message: ''
   });
 
-  // Load user and restaurant data
+  // Load data when restaurant ID is available
   useEffect(() => {
-    const loadUser = async () => {
-      try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-          setUserId(user.id);
-          await fetchRestaurantId(user.id);
-        }
-      } catch (error) {
-        console.error('Error loading user:', error);
-        showAlert('error', 'Error', 'Failed to load user data');
-      }
-    };
-
-    loadUser();
-  }, []);
+    if (restaurantId && !authLoading) {
+      fetchAllData();
+    }
+  }, [restaurantId, authLoading]);
 
   // Update date range when time period changes
   useEffect(() => {
@@ -144,31 +133,11 @@ const Orders = () => {
 
   // Fetch data when date range changes
   useEffect(() => {
-    if (restaurantId) {
+    if (restaurantId && !authLoading) {
       fetchAllData();
     }
-  }, [restaurantId, dateRange]);
+  }, [restaurantId, dateRange, authLoading]);
 
-  // Fetch restaurant ID
-  const fetchRestaurantId = async (userId) => {
-    try {
-      const { data, error } = await supabase
-        .from('restaurants')
-        .select('id')
-        .eq('user_id', userId)
-        .single();
-
-      if (error) throw error;
-      if (data) {
-        setRestaurantId(data.id);
-      }
-    } catch (error) {
-      console.error('Error fetching restaurant ID:', error);
-      showAlert('error', 'Error', 'Failed to load restaurant data');
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   // Fetch all data
   const fetchAllData = async () => {
@@ -446,7 +415,7 @@ const Orders = () => {
     }
   };
 
-  if (isLoading) {
+  if (isLoading || authLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
         <motion.div 

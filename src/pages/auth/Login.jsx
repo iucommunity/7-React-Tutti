@@ -1,12 +1,16 @@
 import React, { useState, useRef } from 'react';
 import { supabase } from '../../supabaseClient.jsx';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { useAuth } from '../../contexts/AuthContext';
 
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
+  const navigate = useNavigate();
+  const { refreshAuth } = useAuth();
 
   const emailInputRef = useRef(null);
 
@@ -15,15 +19,35 @@ const Login = () => {
     setLoading(true);
     setMessage('');
 
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
 
-    if (error) {
-      setMessage(error.message);
+      if (error) {
+        setMessage(error.message);
+        setLoading(false);
+        return;
+      }
+
+      if (data.user) {
+        console.log('Login successful:', data.user.email);
+        setMessage('Login successful! Redirecting...');
+        
+        // Force refresh the auth context and then navigate
+        setTimeout(async () => {
+          console.log('Refreshing auth context...');
+          await refreshAuth();
+          console.log('Attempting to navigate to dashboard...');
+          navigate('/dashboard');
+        }, 1000);
+      }
+    } catch (error) {
+      console.error('Login error:', error);
+      setMessage('An unexpected error occurred. Please try again.');
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   const handleOAuthSignIn = async (provider) => {
@@ -201,7 +225,13 @@ const Login = () => {
               </svg>
               {loading ? 'Loading...' : 'Log In'}
             </button>
-            {message && <p className="text-center text-sm mt-4 text-red-600">{message}</p>}
+            {message && (
+              <p className={`text-center text-sm mt-4 ${
+                message.includes('successful') ? 'text-green-600' : 'text-red-600'
+              }`}>
+                {message}
+              </p>
+            )}
           </form>
 
           <div className="mt-6 text-center text-sm text-gray-500">

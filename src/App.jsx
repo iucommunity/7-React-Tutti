@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { Routes, Route, useNavigate } from 'react-router-dom';
 import RestaurantSettings from './pages/RestaurantSettings.jsx';
 import MenuManagement from './pages/MenuManagement.jsx';
@@ -9,36 +9,57 @@ import Header from './components/Header';
 import Sidebar from './components/Sidebar';
 import Login from './pages/auth/Login.jsx';
 import Signup from './pages/auth/Signup.jsx';
-import { supabase } from './supabaseClient.jsx';
+import { AuthProvider, useAuth } from './contexts/AuthContext.jsx';
 
-function App() {
-  const [session, setSession] = useState(null);
+function AppContent() {
+  const { user, loading } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-    });
-
-    const { data: authListener } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        setSession(session);
-        if (event === 'SIGNED_OUT') {
+    console.log('App navigation effect - loading:', loading, 'user:', user?.email, 'path:', window.location.pathname);
+    
+    if (!loading) {
+      if (!user) {
+        // Only navigate to login if not already there
+        if (window.location.pathname !== '/login' && window.location.pathname !== '/signup') {
+          console.log('No user, navigating to login');
           navigate('/login');
-        } else if (event === 'SIGNED_IN') {
+        }
+      } else {
+        // Only navigate to dashboard if not already on a protected route
+        const protectedRoutes = ['/dashboard', '/restaurant-settings', '/menu-management', '/orders', '/billing'];
+        const currentPath = window.location.pathname;
+        if (currentPath === '/' || currentPath === '/login' || currentPath === '/signup') {
+          console.log('User authenticated, navigating to dashboard');
           navigate('/dashboard');
         }
       }
-    );
+    }
+  }, [user, loading, navigate]);
 
-    return () => {
-      authListener.subscription.unsubscribe();
-    };
-  }, [navigate]);
+  // Additional effect to handle immediate sign out
+  useEffect(() => {
+    if (!loading && !user && window.location.pathname !== '/login' && window.location.pathname !== '/signup') {
+      console.log('Immediate redirect to login due to no user');
+      navigate('/login');
+    }
+  }, [user, loading, navigate]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-16 w-16 border-4 border-primary border-t-transparent mx-auto mb-6"></div>
+          <h3 className="text-xl font-semibold text-gray-700 mb-2">Loading Application</h3>
+          <p className="text-gray-500">Initializing your dashboard...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen font-sans text-textDark bg-backgroundLight">
-      {!session ? (
+      {!user ? (
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
@@ -61,6 +82,14 @@ function App() {
         </div>
       )}
     </div>
+  );
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
   );
 }
 
