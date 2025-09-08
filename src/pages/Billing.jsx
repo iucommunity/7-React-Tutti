@@ -1,14 +1,24 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import SettingsCard from '../components/base/SettingsCard';
 import InputField from '../components/base/InputField';
 import Button from '../components/base/Button';
 import PaymentProviderCard from '../components/base/PaymentProviderCard';
+import { motion } from 'framer-motion';
 
 const Billing = () => {
+  const [isLoading, setIsLoading] = useState(true);
   const [stripeStatus, setStripeStatus] = useState('Not connected');
   const [squareStatus, setSquareStatus] = useState('Not connected');
   const [adyenStatus, setAdyenStatus] = useState('Not connected');
   const [cashOnPickupStatus, setCashOnPickupStatus] = useState('Enabled');
+
+  useEffect(() => {
+    // Simulate loading billing data
+    const timer = setTimeout(() => {
+      setIsLoading(false);
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, []);
 
   const handleConnectStripe = () => setStripeStatus('Connecting...');
   const handleConnectSquare = () => setSquareStatus('Connecting...');
@@ -16,6 +26,23 @@ const Billing = () => {
 
   const handleSaveStripe = () => alert('Stripe settings saved!');
   const handleSyncAccounts = () => alert('Accounts synced!');
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
+        <motion.div 
+          className="text-center"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+        >
+          <div className="animate-spin rounded-full h-16 w-16 border-4 border-primary border-t-transparent mx-auto mb-6"></div>
+          <h3 className="text-xl font-semibold text-gray-700 mb-2">Loading Billing Settings</h3>
+          <p className="text-gray-500">Fetching your payment configuration...</p>
+        </motion.div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex m-6 flex-col space-y-6">

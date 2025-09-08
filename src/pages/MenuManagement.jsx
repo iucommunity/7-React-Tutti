@@ -5,6 +5,7 @@ import Button from '../components/base/Button';
 import ConfirmationDialog from '../components/base/ConfirmationDialog';
 import Alert from '../components/base/Alert';
 import { supabase } from '../supabaseClient';
+import { motion } from 'framer-motion';
 
 const MenuManagement = () => {
   const [userId, setUserId] = useState(null);
@@ -476,11 +477,18 @@ const MenuManagement = () => {
   };
 
   if (isLoading) {
-  return (
-    <div className="flex flex-col m-6 space-y-6">
-        <div className="animate-pulse bg-cardBg p-6 rounded-2xl shadow-medium h-64 flex items-center justify-center">
-          <p className="text-textDark text-xl">Loading menu management...</p>
-        </div>
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
+        <motion.div 
+          className="text-center"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+        >
+          <div className="animate-spin rounded-full h-16 w-16 border-4 border-primary border-t-transparent mx-auto mb-6"></div>
+          <h3 className="text-xl font-semibold text-gray-700 mb-2">Loading Menu Management</h3>
+          <p className="text-gray-500">Fetching your menu data...</p>
+        </motion.div>
       </div>
     );
   }

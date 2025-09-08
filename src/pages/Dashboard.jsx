@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Line, Doughnut } from 'react-chartjs-2';
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, ArcElement, Tooltip, Legend } from 'chart.js';
 import { supabase } from '../supabaseClient.jsx';
+import { motion } from 'framer-motion';
 
 ChartJS.register(
   CategoryScale,
@@ -378,6 +379,23 @@ const Dashboard = () => {
     
     fetchOutcomes();
   }, [userId, outcomesRange]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
+        <motion.div 
+          className="text-center"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+        >
+          <div className="animate-spin rounded-full h-16 w-16 border-4 border-primary border-t-transparent mx-auto mb-6"></div>
+          <h3 className="text-xl font-semibold text-gray-700 mb-2">Loading Dashboard</h3>
+          <p className="text-gray-500">Fetching your restaurant analytics...</p>
+        </motion.div>
+      </div>
+    );
+  }
 
   return (
     <div className="animate-fadeInUp m-6 p-6 rounded-2xl shadow-medium">

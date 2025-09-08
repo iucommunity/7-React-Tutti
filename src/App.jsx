@@ -2,9 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { Routes, Route, useNavigate } from 'react-router-dom';
 import RestaurantSettings from './pages/RestaurantSettings.jsx';
 import MenuManagement from './pages/MenuManagement.jsx';
+import Orders from './pages/Orders.jsx';
 import Billing from './pages/Billing.jsx';
 import Dashboard from './pages/Dashboard.jsx';
-import Profile from './pages/Profile.jsx';
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
 import Login from './pages/auth/Login.jsx';
@@ -54,8 +54,8 @@ function App() {
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/restaurant-settings" element={<RestaurantSettings />} />
               <Route path="/menu-management" element={<MenuManagement />} />
+              <Route path="/orders" element={<Orders />} />
               <Route path="/billing" element={<Billing />} />
-              <Route path="/profile" element={<Profile />} />
             </Routes>
           </main>
         </div>
