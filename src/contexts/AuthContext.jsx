@@ -98,6 +98,7 @@ export const AuthProvider = ({ children }) => {
     if (!userId) return null;
 
     try {
+      console.log('Fetching restaurant data for user ID:', userId);
       const { data, error } = await retryWithBackoff(
         () => supabase
           .from('restaurants')
@@ -106,7 +107,12 @@ export const AuthProvider = ({ children }) => {
           .single()
       );
 
-      if (error) throw error;
+      if (error) {
+        console.error('Error fetching restaurant data:', error);
+        throw error;
+      }
+      
+      console.log('Restaurant data fetched successfully:', data);
       return data;
     } catch (err) {
       console.error('Error fetching restaurant data:', err);
@@ -180,17 +186,22 @@ export const AuthProvider = ({ children }) => {
     return () => clearInterval(interval);
   }, [throttledAuthCheck]);
 
+
   // Manual refresh function
   const refreshAuth = useCallback(async () => {
     setLoading(true);
     authCache.current = { user: null, timestamp: 0, ttl: 0 }; // Clear cache
     await throttledAuthCheck();
     
-    if (user) {
-      const restaurant = await fetchRestaurantData(user.id);
+    // Get the current user from the session instead of relying on state
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.user) {
+      console.log('refreshAuth - fetching restaurant data for user:', session.user.id);
+      const restaurant = await fetchRestaurantData(session.user.id);
+      console.log('refreshAuth - restaurant data:', restaurant);
       setRestaurantData(restaurant);
     }
-  }, [user, throttledAuthCheck, fetchRestaurantData]);
+  }, [throttledAuthCheck, fetchRestaurantData]);
 
   // Sign out function
   const signOut = useCallback(async () => {
@@ -220,6 +231,14 @@ export const AuthProvider = ({ children }) => {
     signOut,
     fetchRestaurantData: (userId) => fetchRestaurantData(userId)
   };
+
+  // Debug logging for AuthContext value
+  console.log('AuthContext value:', {
+    user: user?.email,
+    restaurantData,
+    loading,
+    error
+  });
 
   return (
     <AuthContext.Provider value={value}>

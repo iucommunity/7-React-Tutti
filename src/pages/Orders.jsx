@@ -52,8 +52,11 @@ import {
 } from 'lucide-react';
 
 const Orders = () => {
-  // Use the new auth context
-  const { user, restaurantData, restaurantId, loading: authLoading } = useRestaurantData();
+  // Use direct Supabase approach like RestaurantSettings
+  const [user, setUser] = useState(null);
+  const [restaurantData, setRestaurantData] = useState(null);
+  const [restaurantId, setRestaurantId] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
 
   // Time period state
@@ -98,12 +101,54 @@ const Orders = () => {
     message: ''
   });
 
+  // Load user and restaurant data
+  useEffect(() => {
+    const loadUserAndRestaurant = async () => {
+      try {
+        const { data, error } = await supabase.auth.getUser();
+        if (!error && data?.user) {
+          setUser(data.user);
+          console.log('Orders - User loaded:', data.user.email);
+          
+          // Fetch restaurant data
+          const { data: restaurantData, error: restaurantError } = await supabase
+            .from('restaurants')
+            .select('*')
+            .eq('user_id', data.user.id)
+            .single();
+            
+          if (!restaurantError && restaurantData) {
+            setRestaurantData(restaurantData);
+            setRestaurantId(restaurantData.id);
+            console.log('Orders - Restaurant data loaded:', restaurantData);
+          } else {
+            console.error('Orders - Restaurant error:', restaurantError);
+          }
+        } else {
+          console.error('Orders - User error:', error);
+        }
+      } catch (err) {
+        console.error('Orders - Load error:', err);
+      } finally {
+        setAuthLoading(false);
+      }
+    };
+    
+    loadUserAndRestaurant();
+  }, []);
+
   // Load data when restaurant ID is available
   useEffect(() => {
+    console.log('Orders useEffect - restaurantId:', restaurantId, 'authLoading:', authLoading, 'user:', user?.email);
+    
     if (restaurantId && !authLoading) {
+      console.log('Fetching all data for restaurant:', restaurantId);
       fetchAllData();
+    } else if (!authLoading && user && !restaurantId) {
+      console.log('User is authenticated but no restaurant ID found - this might be the issue');
+      setIsLoading(false); // Stop loading if no restaurant data
     }
-  }, [restaurantId, authLoading]);
+  }, [restaurantId, authLoading, user]);
 
   // Update date range when time period changes
   useEffect(() => {
@@ -142,6 +187,7 @@ const Orders = () => {
   // Fetch all data
   const fetchAllData = async () => {
     try {
+      setIsLoading(true);
       await Promise.all([
         fetchOrders(),
         fetchCustomers(),
@@ -152,12 +198,15 @@ const Orders = () => {
     } catch (error) {
       console.error('Error fetching data:', error);
       showAlert('error', 'Error', 'Failed to load data');
+    } finally {
+      setIsLoading(false);
     }
   };
 
   // Fetch orders data
   const fetchOrders = async () => {
     try {
+      console.log('Fetching orders for restaurant:', restaurantId, 'dateRange:', dateRange);
       const { data, error } = await supabase
         .from('orders')
         .select(`
@@ -173,7 +222,12 @@ const Orders = () => {
         .lte('created_at', dateRange.end.toISOString())
         .order('created_at', { ascending: false });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Supabase error fetching orders:', error);
+        throw error;
+      }
+      
+      console.log('Orders fetched successfully:', data?.length || 0, 'orders');
       if (data) {
         setAllOrders(data);
         setRecentOrders(data.slice(0, 5));
@@ -415,6 +469,9 @@ const Orders = () => {
     }
   };
 
+  // Debug info - show what we have
+  console.log('Orders render - isLoading:', isLoading, 'authLoading:', authLoading, 'user:', user?.email, 'restaurantId:', restaurantId);
+
   if (isLoading || authLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
@@ -427,6 +484,38 @@ const Orders = () => {
           <div className="animate-spin rounded-full h-16 w-16 border-4 border-primary border-t-transparent mx-auto mb-6"></div>
           <h3 className="text-xl font-semibold text-gray-700 mb-2">Loading Orders Dashboard</h3>
           <p className="text-gray-500">Fetching your restaurant data...</p>
+          <div className="mt-4 text-sm text-gray-400">
+            <p>User: {user?.email || 'No user'}</p>
+            <p>Restaurant ID: {restaurantId || 'No restaurant ID'}</p>
+            <p>Auth Loading: {authLoading ? 'Yes' : 'No'}</p>
+            <p>Data Loading: {isLoading ? 'Yes' : 'No'}</p>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
+  // Show message if no restaurant data
+  if (!restaurantId && user) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
+        <motion.div 
+          className="text-center max-w-md mx-auto p-8 bg-white rounded-lg shadow-lg"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+        >
+          <div className="text-6xl mb-4">🏪</div>
+          <h3 className="text-xl font-semibold text-gray-700 mb-2">No Restaurant Found</h3>
+          <p className="text-gray-500 mb-6">
+            You need to set up your restaurant profile first before viewing orders.
+          </p>
+          <Button 
+            variant="primary" 
+            onClick={() => window.location.href = '/restaurant-settings'}
+          >
+            Go to Restaurant Settings
+          </Button>
         </motion.div>
       </div>
     );
