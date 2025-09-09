@@ -1,11 +1,14 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import Button from './base/Button';
 import { useAuth } from '../contexts/AuthContext';
+import { motion, AnimatePresence } from 'framer-motion';
+import { X, HelpCircle, Phone, CreditCard, BarChart3, Users, Settings, Zap } from 'lucide-react';
 
 const Header = () => {
   const location = useLocation();
   const { signOut } = useAuth();
+  const [showHelpDialog, setShowHelpDialog] = useState(false);
 
   const handleLogout = async () => {
     console.log('Logout button clicked');
@@ -18,57 +21,211 @@ const Header = () => {
   };
 
   const renderHeaderContent = () => {
-    if (location.pathname === '/billing') {
-      return (
-        <header className="flex items-center justify-between p-4 border-b border-gray-200 bg-cardBg animate-slideInTop">
-          <div className="relative flex-1 max-w-md mr-4">
-            <input
-              type="text"
-              placeholder="Search settings..."
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary transition duration-300 ease-in-out"
-            />
-            <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">🔍</span>
-          </div>
+    const isBillingPage = location.pathname === '/billing';
+    
+    return (
+      <header className="flex items-center justify-between p-4 border-b border-gray-200 bg-cardBg animate-slideInTop">
+        <div className="relative flex-1 max-w-md mr-4">
+          <input
+            type="text"
+            placeholder={isBillingPage ? "Search settings..." : "Search calls, orders, menu..."}
+            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary transition duration-300 ease-in-out"
+          />
+          <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">🔍</span>
+        </div>
 
-          <div className="flex space-x-3 items-center">
-            <Button variant="outlineSecondary" className="text-sm">Help</Button>
-            <Button variant="primary" className="text-sm">Save Changes</Button>
-            <button
-              onClick={handleLogout}
-              className="px-4 py-2 bg-danger text-white rounded-lg text-sm font-medium hover:bg-red-700 transition duration-300 ease-in-out"
-            >
-              Logout
-            </button>
-          </div>
-        </header>
-      );
-    } else {
-      return (
-        <header className="flex items-center justify-between p-4 border-b border-gray-200 bg-cardBg animate-slideInTop">
-          <div className="relative flex-1 max-w-md mr-4">
-            <input
-              type="text"
-              placeholder="Search calls, orders, menu..."
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary transition duration-300 ease-in-out"
-            />
-            <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">🔍</span>
-          </div>
-
-          <div className="flex space-x-3 items-center">
+        <div className="flex space-x-3 items-center">
+          <Button 
+            variant="outlineSecondary" 
+            className="text-sm"
+            onClick={() => setShowHelpDialog(true)}
+          >
+            Help
+          </Button>
+          {!isBillingPage && (
             <Button variant="outlinePrimary" className="text-sm">📞 Get AI Number</Button>
-            <button
-              onClick={handleLogout}
-              className="px-4 py-2 bg-danger text-white rounded-lg text-sm font-medium hover:bg-red-700 transition duration-300 ease-in-out"
-            >
-              Logout
-            </button>
-          </div>
-        </header>
-      );
-    }
+          )}
+          <button
+            onClick={handleLogout}
+            className="px-4 py-2 bg-danger text-white rounded-lg text-sm font-medium hover:bg-red-700 transition duration-300 ease-in-out"
+          >
+            Logout
+          </button>
+        </div>
+      </header>
+    );
   };
 
-  return renderHeaderContent();
+  return (
+    <>
+      {renderHeaderContent()}
+      
+      {/* Help Dialog */}
+      <AnimatePresence>
+        {showHelpDialog && (
+          <motion.div
+            className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <motion.div
+              className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden"
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+            >
+              {/* Dialog Header */}
+              <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-blue-500 to-purple-600 text-white">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center">
+                    <HelpCircle className="w-8 h-8 mr-3" />
+                    <div>
+                      <h3 className="text-2xl font-bold">Help Center</h3>
+                      <p className="text-blue-100">Everything you need to know about our platform</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setShowHelpDialog(false)}
+                    className="text-white hover:text-gray-200 transition-colors"
+                  >
+                    <X className="w-6 h-6" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Help Content */}
+              <div className="p-6 overflow-y-auto max-h-[calc(90vh-120px)]">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  {/* Getting Started */}
+                  <div className="space-y-6">
+                    <div>
+                      <h4 className="text-xl font-semibold text-gray-900 mb-4 flex items-center">
+                        <Zap className="w-5 h-5 mr-2 text-yellow-500" />
+                        Getting Started
+                      </h4>
+                      <div className="space-y-3">
+                        <div className="p-4 bg-blue-50 rounded-lg">
+                          <h5 className="font-medium text-gray-900">1. Set Up Your Restaurant</h5>
+                          <p className="text-sm text-gray-600 mt-1">Go to Restaurant Settings to add your restaurant information, locations, and service hours.</p>
+                        </div>
+                        <div className="p-4 bg-green-50 rounded-lg">
+                          <h5 className="font-medium text-gray-900">2. Manage Your Menu</h5>
+                          <p className="text-sm text-gray-600 mt-1">Create food categories and add menu items with prices, descriptions, and ingredients.</p>
+                        </div>
+                        <div className="p-4 bg-purple-50 rounded-lg">
+                          <h5 className="font-medium text-gray-900">3. Monitor Orders</h5>
+                          <p className="text-sm text-gray-600 mt-1">Track your orders, view analytics, and manage customer interactions in the Orders page.</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Features */}
+                    <div>
+                      <h4 className="text-xl font-semibold text-gray-900 mb-4 flex items-center">
+                        <Settings className="w-5 h-5 mr-2 text-blue-500" />
+                        Key Features
+                      </h4>
+                      <div className="space-y-3">
+                        <div className="flex items-start">
+                          <Phone className="w-5 h-5 text-green-500 mr-3 mt-0.5" />
+                          <div>
+                            <h5 className="font-medium text-gray-900">AI Phone Ordering</h5>
+                            <p className="text-sm text-gray-600">Our AI handles phone orders 24/7 with natural conversation</p>
+                          </div>
+                        </div>
+                        <div className="flex items-start">
+                          <BarChart3 className="w-5 h-5 text-blue-500 mr-3 mt-0.5" />
+                          <div>
+                            <h5 className="font-medium text-gray-900">Analytics & Reports</h5>
+                            <p className="text-sm text-gray-600">Detailed insights into your restaurant performance</p>
+                          </div>
+                        </div>
+                        <div className="flex items-start">
+                          <Users className="w-5 h-5 text-purple-500 mr-3 mt-0.5" />
+                          <div>
+                            <h5 className="font-medium text-gray-900">Customer Management</h5>
+                            <p className="text-sm text-gray-600">Track customer orders and preferences</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Support & Billing */}
+                  <div className="space-y-6">
+                    {/* Billing */}
+                    <div>
+                      <h4 className="text-xl font-semibold text-gray-900 mb-4 flex items-center">
+                        <CreditCard className="w-5 h-5 mr-2 text-green-500" />
+                        Billing & Plans
+                      </h4>
+                      <div className="space-y-3">
+                        <div className="p-4 bg-gray-50 rounded-lg">
+                          <h5 className="font-medium text-gray-900">Beginner Plan - $29/month</h5>
+                          <p className="text-sm text-gray-600 mt-1">Perfect for small restaurants with up to 100 orders/month</p>
+                        </div>
+                        <div className="p-4 bg-purple-50 rounded-lg">
+                          <h5 className="font-medium text-gray-900">Professional Plan - $79/month</h5>
+                          <p className="text-sm text-gray-600 mt-1">Ideal for growing restaurants with up to 500 orders/month</p>
+                        </div>
+                        <div className="p-4 bg-emerald-50 rounded-lg">
+                          <h5 className="font-medium text-gray-900">Enterprise Plan - $199/month</h5>
+                          <p className="text-sm text-gray-600 mt-1">For large restaurant chains with unlimited orders</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Support */}
+                    <div>
+                      <h4 className="text-xl font-semibold text-gray-900 mb-4">Support</h4>
+                      <div className="space-y-3">
+                        <div className="p-4 bg-yellow-50 rounded-lg">
+                          <h5 className="font-medium text-gray-900">Email Support</h5>
+                          <p className="text-sm text-gray-600 mt-1">support@aiorders.com</p>
+                        </div>
+                        <div className="p-4 bg-blue-50 rounded-lg">
+                          <h5 className="font-medium text-gray-900">Phone Support</h5>
+                          <p className="text-sm text-gray-600 mt-1">Available 24/7 for Professional and Enterprise plans</p>
+                        </div>
+                        <div className="p-4 bg-green-50 rounded-lg">
+                          <h5 className="font-medium text-gray-900">Documentation</h5>
+                          <p className="text-sm text-gray-600 mt-1">Visit our help center for detailed guides and tutorials</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Quick Tips */}
+                    <div>
+                      <h4 className="text-xl font-semibold text-gray-900 mb-4">Quick Tips</h4>
+                      <ul className="space-y-2 text-sm text-gray-600">
+                        <li className="flex items-start">
+                          <span className="text-green-500 mr-2">•</span>
+                          Keep your menu updated for better AI accuracy
+                        </li>
+                        <li className="flex items-start">
+                          <span className="text-green-500 mr-2">•</span>
+                          Set clear service hours to manage customer expectations
+                        </li>
+                        <li className="flex items-start">
+                          <span className="text-green-500 mr-2">•</span>
+                          Review your analytics regularly to optimize operations
+                        </li>
+                        <li className="flex items-start">
+                          <span className="text-green-500 mr-2">•</span>
+                          Use the search function to quickly find specific orders or settings
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
 };
 
 export default Header;
