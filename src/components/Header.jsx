@@ -56,7 +56,6 @@ const Header = () => {
 
           <div className="flex space-x-3 items-center">
             <Button variant="outlinePrimary" className="text-sm">📞 Get AI Number</Button>
-            <Button variant="primary" className="text-sm">+ New Menu Item</Button>
             <button
               onClick={handleLogout}
               className="px-4 py-2 bg-danger text-white rounded-lg text-sm font-medium hover:bg-red-700 transition duration-300 ease-in-out"
