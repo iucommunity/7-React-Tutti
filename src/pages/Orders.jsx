@@ -55,6 +55,7 @@ const Orders = () => {
   // Use AuthContext for consistent authentication
   const { user, restaurantData, loading: authLoading } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
+  const [isFetching, setIsFetching] = useState(false);
   
   // Calculate restaurant ID from restaurant data
   const restaurantId = restaurantData?.id || restaurantData?.restaurant_id || restaurantData?.restaurantId;
@@ -119,15 +120,30 @@ const Orders = () => {
   useEffect(() => {
     console.log('Orders useEffect - restaurantId:', restaurantId, 'authLoading:', authLoading, 'user:', user?.email);
     
-    if (restaurantId && !authLoading && user) {
-      console.log('Fetching all data for restaurant:', restaurantId);
-      fetchAllData();
-    } else if (!authLoading && user && !restaurantId) {
-      console.log('User is authenticated but no restaurant ID found');
-      setIsLoading(false); // Stop loading if no restaurant data
-    } else if (!authLoading && !user) {
-      console.log('No user authenticated');
+    // Only proceed if authentication is stable
+    if (authLoading) {
+      console.log('Still loading authentication...');
+      return;
+    }
+    
+    if (!user) {
+      console.log('No user authenticated, stopping loading');
       setIsLoading(false);
+      return;
+    }
+    
+    if (!restaurantId) {
+      console.log('User authenticated but no restaurant ID found');
+      setIsLoading(false);
+      return;
+    }
+    
+    // All conditions met, fetch data (but only if not already fetching)
+    if (!isFetching) {
+      console.log('All conditions met, fetching data for restaurant:', restaurantId);
+      fetchAllData();
+    } else {
+      console.log('Already fetching data, skipping...');
     }
   }, [restaurantId, authLoading, user]);
 
@@ -159,10 +175,11 @@ const Orders = () => {
 
   // Fetch data when date range changes
   useEffect(() => {
-    if (restaurantId && !authLoading) {
+    if (restaurantId && !authLoading && user && !isFetching) {
+      console.log('Date range changed, refetching data...');
       fetchAllData();
     }
-  }, [restaurantId, dateRange, authLoading]);
+  }, [restaurantId, dateRange, authLoading, user]);
 
   // Handle click outside dropdown
   useEffect(() => {
@@ -179,29 +196,50 @@ const Orders = () => {
   }, []);
 
 
+  // Retry mechanism with exponential backoff
+  const retryWithBackoff = async (fn, maxRetries = 3, baseDelay = 1000) => {
+    for (let i = 0; i < maxRetries; i++) {
+      try {
+        return await fn();
+      } catch (error) {
+        if (i === maxRetries - 1) throw error;
+        const delay = baseDelay * Math.pow(2, i) + Math.random() * 1000;
+        console.warn(`Request failed, retrying in ${delay}ms... (attempt ${i + 1}/${maxRetries})`);
+        await new Promise(resolve => setTimeout(resolve, delay));
+      }
+    }
+  };
+
   // Fetch all data
   const fetchAllData = async () => {
+    if (isFetching) {
+      console.log('Already fetching data, skipping duplicate request');
+      return;
+    }
+    
     try {
+      setIsFetching(true);
       setIsLoading(true);
       console.log('Starting to fetch all data...');
       
       // Fetch customers first since statistics depends on it
-      await fetchCustomers();
+      await retryWithBackoff(() => fetchCustomers());
       
       // Then fetch everything else in parallel
       await Promise.all([
-        fetchOrders(),
-        fetchStatistics(),
-        fetchChartData(),
-        fetchTopItems()
+        retryWithBackoff(() => fetchOrders()),
+        retryWithBackoff(() => fetchStatistics()),
+        retryWithBackoff(() => fetchChartData()),
+        retryWithBackoff(() => fetchTopItems())
       ]);
       
       console.log('All data fetched successfully');
     } catch (error) {
-      console.error('Error fetching data:', error);
-      showAlert('error', 'Error', 'Failed to load data');
+      console.error('Error fetching data after retries:', error);
+      showAlert('error', 'Error', 'Failed to load data after multiple attempts. Please try refreshing the page.');
     } finally {
       setIsLoading(false);
+      setIsFetching(false);
     }
   };
 
@@ -427,6 +465,16 @@ const Orders = () => {
     setAlert({ isOpen: false, type: 'info', title: '', message: '' });
   };
 
+  const handleRefresh = async () => {
+    console.log('Manual refresh triggered');
+    if (user && restaurantId) {
+      await fetchAllData();
+    } else {
+      console.log('Cannot refresh: missing user or restaurantId');
+      showAlert('warning', 'Cannot Refresh', 'Please ensure you are logged in and have a restaurant profile set up.');
+    }
+  };
+
   // Sidebar functions
   const openAllOrdersSidebar = () => {
     setShowAllOrdersSidebar(true);
@@ -611,11 +659,12 @@ const Orders = () => {
             <div className="flex items-center space-x-4">
               <Button 
                 variant="outlineSecondary" 
-                onClick={fetchAllData}
+                onClick={handleRefresh}
+                disabled={isFetching}
                 className="flex items-center space-x-2"
               >
-                <RefreshCw className="h-4 w-4" />
-                <span>Refresh</span>
+                <RefreshCw className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`} />
+                <span>{isFetching ? 'Refreshing...' : 'Refresh'}</span>
               </Button>
               <Button 
                 variant="primary" 
