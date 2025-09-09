@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '../supabaseClient';
 import SettingsCard from '../components/base/SettingsCard';
 import Button from '../components/base/Button';
@@ -88,10 +88,14 @@ const Orders = () => {
 
   // Sidebar and UI state
   const [showAllOrdersSidebar, setShowAllOrdersSidebar] = useState(false);
+  const [showStatusDropdown, setShowStatusDropdown] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [ordersPerPage] = useState(10);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  
+  // Refs for click outside detection
+  const dropdownRef = useRef(null);
 
   // Alert state
   const [alert, setAlert] = useState({
@@ -183,6 +187,20 @@ const Orders = () => {
     }
   }, [restaurantId, dateRange, authLoading]);
 
+  // Handle click outside dropdown
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setShowStatusDropdown(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
 
   // Fetch all data
   const fetchAllData = async () => {
@@ -206,18 +224,18 @@ const Orders = () => {
   // Fetch orders data
   const fetchOrders = async () => {
     try {
-      console.log('Fetching orders for restaurant:', restaurantId, 'dateRange:', dateRange);
+      console.log('Fetching orders for user:', user.id, 'dateRange:', dateRange);
       const { data, error } = await supabase
         .from('orders')
         .select(`
           *,
-          customers (
+          customers!inner (
             id,
             customer_name,
             customer_phone
           )
         `)
-        .eq('restaurant_id', restaurantId)
+        .eq('user_id', user.id)
         .gte('created_at', dateRange.start.toISOString())
         .lte('created_at', dateRange.end.toISOString())
         .order('created_at', { ascending: false });
@@ -244,7 +262,7 @@ const Orders = () => {
       const { data, error } = await supabase
         .from('customers')
         .select('*')
-        .eq('restaurant_id', restaurantId);
+        .eq('user_id', user.id);
 
       if (error) throw error;
       if (data) {
@@ -260,11 +278,12 @@ const Orders = () => {
     try {
       const { data: orders, error } = await supabase
         .from('orders')
-        .select('status, total_amount, created_at')
-        .eq('restaurant_id', restaurantId)
+        .select('status, total_amount, order_time')
+        .eq('user_id', user.id)
         .gte('created_at', dateRange.start.toISOString())
         .lte('created_at', dateRange.end.toISOString());
 
+      console.log('Statistics orders data:', orders);
       if (error) throw error;
 
       const completedOrders = orders.filter(o => o.status === 'completed');
@@ -302,12 +321,14 @@ const Orders = () => {
       const { data: orders, error } = await supabase
         .from('orders')
         .select('created_at, total_amount, status')
-        .eq('restaurant_id', restaurantId)
+        .eq('user_id', user.id)
         .gte('created_at', dateRange.start.toISOString())
         .lte('created_at', dateRange.end.toISOString())
         .order('created_at', { ascending: true });
 
       if (error) throw error;
+
+      console.log('Chart data orders:', orders);
 
       // Group orders by day
       const groupedData = {};
@@ -328,7 +349,22 @@ const Orders = () => {
         }
       });
 
-      setChartData(Object.values(groupedData));
+      console.log('Grouped chart data:', groupedData);
+      const chartDataArray = Object.values(groupedData);
+      console.log('Final chart data array:', chartDataArray);
+      
+      // If no data, create some sample data for demonstration
+      if (chartDataArray.length === 0) {
+        const sampleData = [
+          { date: 'Jan 01', orders: 0, revenue: 0, completed: 0 },
+          { date: 'Jan 02', orders: 0, revenue: 0, completed: 0 },
+          { date: 'Jan 03', orders: 0, revenue: 0, completed: 0 }
+        ];
+        console.log('No chart data found, using sample data:', sampleData);
+        setChartData(sampleData);
+      } else {
+        setChartData(chartDataArray);
+      }
     } catch (error) {
       console.error('Error fetching chart data:', error);
     }
@@ -340,32 +376,46 @@ const Orders = () => {
       const { data: orders, error } = await supabase
         .from('orders')
         .select('order_items')
-        .eq('restaurant_id', restaurantId)
+        .eq('user_id', user.id)
         .gte('created_at', dateRange.start.toISOString())
         .lte('created_at', dateRange.end.toISOString());
 
       if (error) throw error;
 
-      // Count item occurrences
+      console.log('Top items orders data:', orders);
+
+      // Count item occurrences and revenue
       const itemCounts = {};
+      const itemRevenue = {};
+      
       orders.forEach(order => {
         if (order.order_items && Array.isArray(order.order_items)) {
           order.order_items.forEach(item => {
-            if (itemCounts[item.name]) {
-              itemCounts[item.name] += 1;
-            } else {
-              itemCounts[item.name] = 1;
+            if (item.name) {
+              // Count occurrences
+              itemCounts[item.name] = (itemCounts[item.name] || 0) + 1;
+              // Sum revenue
+              itemRevenue[item.name] = (itemRevenue[item.name] || 0) + (item.price || 0);
             }
           });
         }
       });
 
-      // Convert to array and sort
+      console.log('Item counts:', itemCounts);
+      console.log('Item revenue:', itemRevenue);
+
+      // Convert to array and sort by count
       const topItems = Object.entries(itemCounts)
-        .map(([name, count]) => ({ name, count }))
+        .map(([name, count]) => ({ 
+          name, 
+          count, 
+          revenue: itemRevenue[name] || 0,
+          averagePrice: itemRevenue[name] ? (itemRevenue[name] / count).toFixed(2) : 0
+        }))
         .sort((a, b) => b.count - a.count)
         .slice(0, 5);
 
+      console.log('Top items processed:', topItems);
       setTopItems(topItems);
     } catch (error) {
       console.error('Error fetching top items:', error);
@@ -683,37 +733,47 @@ const Orders = () => {
                   </div>
                 </div>
               </div>
-              <ResponsiveContainer width="100%" height={300}>
-                <AreaChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                  <XAxis dataKey="date" stroke="#666" />
-                  <YAxis stroke="#666" />
-                  <Tooltip 
-                    contentStyle={{ 
-                      backgroundColor: 'white', 
-                      border: '1px solid #e5e7eb',
-                      borderRadius: '8px',
-                      boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
-                    }} 
-                  />
-                  <Area 
-                    type="monotone" 
-                    dataKey="orders" 
-                    stackId="1" 
-                    stroke="#3B82F6" 
-                    fill="#3B82F6" 
-                    fillOpacity={0.6}
-                  />
-                  <Area 
-                    type="monotone" 
-                    dataKey="revenue" 
-                    stackId="2" 
-                    stroke="#10B981" 
-                    fill="#10B981" 
-                    fillOpacity={0.6}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
+              {chartData.length === 0 || chartData.every(item => item.orders === 0) ? (
+                <div className="flex items-center justify-center h-[300px] text-gray-500">
+                  <div className="text-center">
+                    <div className="text-4xl mb-2">📊</div>
+                    <p className="text-lg font-medium">No order data available</p>
+                    <p className="text-sm">Orders will appear here once you start receiving them</p>
+                  </div>
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height={300}>
+                  <AreaChart data={chartData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                    <XAxis dataKey="date" stroke="#666" />
+                    <YAxis stroke="#666" />
+                    <Tooltip 
+                      contentStyle={{ 
+                        backgroundColor: 'white', 
+                        border: '1px solid #e5e7eb',
+                        borderRadius: '8px',
+                        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+                      }} 
+                    />
+                    <Area 
+                      type="monotone" 
+                      dataKey="orders" 
+                      stackId="1" 
+                      stroke="#3B82F6" 
+                      fill="#3B82F6" 
+                      fillOpacity={0.6}
+                    />
+                    <Area 
+                      type="monotone" 
+                      dataKey="revenue" 
+                      stackId="2" 
+                      stroke="#10B981" 
+                      fill="#10B981" 
+                      fillOpacity={0.6}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              )}
             </SettingsCard>
           </motion.div>
 
@@ -783,14 +843,20 @@ const Orders = () => {
                   <p className="text-gray-500 text-center py-4">No items found</p>
                 ) : (
                   topItems.map((item, index) => (
-                    <div key={item.name} className="flex items-center justify-between">
-                      <div className="flex items-center">
-                        <div className="w-8 h-8 bg-primary text-white rounded-full flex items-center justify-center text-sm font-medium mr-3">
-                          {index + 1}
+                    <div key={item.name} className="bg-white rounded-lg p-4 border border-gray-200 hover:shadow-md transition-shadow duration-200">
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center">
+                          <div className="w-8 h-8 bg-primary text-white rounded-full flex items-center justify-center text-sm font-medium mr-3">
+                            {index + 1}
+                          </div>
+                          <span className="text-sm font-medium text-gray-900">{item.name}</span>
                         </div>
-                        <span className="text-sm font-medium text-gray-900">{item.name}</span>
+                        <span className="text-sm text-gray-600 font-medium">{item.count} orders</span>
                       </div>
-                      <span className="text-sm text-gray-600">{item.count} orders</span>
+                      <div className="flex items-center justify-between text-xs text-gray-500">
+                        <span>Revenue: ${item.revenue.toFixed(2)}</span>
+                        <span>Avg: ${item.averagePrice}</span>
+                      </div>
                     </div>
                   ))
                 )}
@@ -912,16 +978,92 @@ const Orders = () => {
                       />
                     </div>
                   </div>
-                  <select
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value)}
-                    className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
-                  >
-                    <option value="all">All Status</option>
-                    <option value="completed">Completed</option>
-                    <option value="pending">Pending</option>
-                    <option value="failed">Failed</option>
-                  </select>
+                   {/* Beautiful Custom Status Filter Dropdown */}
+                   <div className="relative group" ref={dropdownRef}>
+                     <button
+                       onClick={() => setShowStatusDropdown(!showStatusDropdown)}
+                       className="flex items-center justify-between w-full px-4 py-2.5 bg-white border border-gray-300 rounded-lg shadow-sm hover:border-primary/50 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all duration-200 min-w-[140px]"
+                     >
+                       <span className="text-sm font-medium text-gray-700">
+                         {statusFilter === 'all' && 'All Status'}
+                         {statusFilter === 'completed' && '✅ Completed'}
+                         {statusFilter === 'pending' && '⏳ Pending'}
+                         {statusFilter === 'failed' && '❌ Failed'}
+                       </span>
+                       <svg 
+                         className={`w-4 h-4 text-gray-500 transition-transform duration-200 ${showStatusDropdown ? 'rotate-180' : ''}`}
+                         fill="none" 
+                         stroke="currentColor" 
+                         viewBox="0 0 24 24"
+                       >
+                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                       </svg>
+                     </button>
+                     
+                     {/* Dropdown Menu */}
+                     {showStatusDropdown && (
+                       <div className="absolute top-full left-0 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg z-50 overflow-hidden">
+                         <div className="py-1">
+                           <button
+                             onClick={() => {
+                               setStatusFilter('all');
+                               setShowStatusDropdown(false);
+                             }}
+                             className={`w-full px-4 py-2.5 text-left text-sm hover:bg-gray-50 transition-colors duration-150 ${
+                               statusFilter === 'all' ? 'bg-primary/10 text-primary font-medium' : 'text-gray-700'
+                             }`}
+                           >
+                             <span className="flex items-center">
+                               <span className="mr-2">📊</span>
+                               All Status
+                             </span>
+                           </button>
+                           <button
+                             onClick={() => {
+                               setStatusFilter('completed');
+                               setShowStatusDropdown(false);
+                             }}
+                             className={`w-full px-4 py-2.5 text-left text-sm hover:bg-gray-50 transition-colors duration-150 ${
+                               statusFilter === 'completed' ? 'bg-primary/10 text-primary font-medium' : 'text-gray-700'
+                             }`}
+                           >
+                             <span className="flex items-center">
+                               <span className="mr-2">✅</span>
+                               Completed
+                             </span>
+                           </button>
+                           <button
+                             onClick={() => {
+                               setStatusFilter('pending');
+                               setShowStatusDropdown(false);
+                             }}
+                             className={`w-full px-4 py-2.5 text-left text-sm hover:bg-gray-50 transition-colors duration-150 ${
+                               statusFilter === 'pending' ? 'bg-primary/10 text-primary font-medium' : 'text-gray-700'
+                             }`}
+                           >
+                             <span className="flex items-center">
+                               <span className="mr-2">⏳</span>
+                               Pending
+                             </span>
+                           </button>
+                           <button
+                             onClick={() => {
+                               setStatusFilter('failed');
+                               setShowStatusDropdown(false);
+                             }}
+                             className={`w-full px-4 py-2.5 text-left text-sm hover:bg-gray-50 transition-colors duration-150 ${
+                               statusFilter === 'failed' ? 'bg-primary/10 text-primary font-medium' : 'text-gray-700'
+                             }`}
+                           >
+                             <span className="flex items-center">
+                               <span className="mr-2">❌</span>
+                               Failed
+                             </span>
+                           </button>
+                         </div>
+                       </div>
+                     )}
+                   </div>
                 </div>
               </div>
 
