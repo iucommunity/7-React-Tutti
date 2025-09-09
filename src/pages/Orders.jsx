@@ -4,7 +4,7 @@ import SettingsCard from '../components/base/SettingsCard';
 import Button from '../components/base/Button';
 import Alert from '../components/base/Alert';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useRestaurantData } from '../hooks/useRestaurantData';
+import { useAuth } from '../contexts/AuthContext';
 import { 
   LineChart, 
   Line, 
@@ -52,12 +52,12 @@ import {
 } from 'lucide-react';
 
 const Orders = () => {
-  // Use direct Supabase approach like RestaurantSettings
-  const [user, setUser] = useState(null);
-  const [restaurantData, setRestaurantData] = useState(null);
-  const [restaurantId, setRestaurantId] = useState(null);
-  const [authLoading, setAuthLoading] = useState(true);
+  // Use AuthContext for consistent authentication
+  const { user, restaurantData, loading: authLoading } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
+  
+  // Calculate restaurant ID from restaurant data
+  const restaurantId = restaurantData?.id || restaurantData?.restaurant_id || restaurantData?.restaurantId;
 
   // Time period state
   const [timePeriod, setTimePeriod] = useState('today');
@@ -105,52 +105,29 @@ const Orders = () => {
     message: ''
   });
 
-  // Load user and restaurant data
+  // Debug logging for auth state
   useEffect(() => {
-    const loadUserAndRestaurant = async () => {
-      try {
-        const { data, error } = await supabase.auth.getUser();
-        if (!error && data?.user) {
-          setUser(data.user);
-          console.log('Orders - User loaded:', data.user.email);
-          
-          // Fetch restaurant data
-          const { data: restaurantData, error: restaurantError } = await supabase
-            .from('restaurants')
-            .select('*')
-            .eq('user_id', data.user.id)
-            .single();
-            
-          if (!restaurantError && restaurantData) {
-            setRestaurantData(restaurantData);
-            setRestaurantId(restaurantData.id);
-            console.log('Orders - Restaurant data loaded:', restaurantData);
-          } else {
-            console.error('Orders - Restaurant error:', restaurantError);
-          }
-        } else {
-          console.error('Orders - User error:', error);
-        }
-      } catch (err) {
-        console.error('Orders - Load error:', err);
-      } finally {
-        setAuthLoading(false);
-      }
-    };
-    
-    loadUserAndRestaurant();
-  }, []);
+    console.log('Orders - Auth state changed:', {
+      user: user?.email,
+      restaurantData: restaurantData?.restaurant_name,
+      restaurantId: restaurantId,
+      authLoading: authLoading
+    });
+  }, [user, restaurantData, restaurantId, authLoading]);
 
   // Load data when restaurant ID is available
   useEffect(() => {
     console.log('Orders useEffect - restaurantId:', restaurantId, 'authLoading:', authLoading, 'user:', user?.email);
     
-    if (restaurantId && !authLoading) {
+    if (restaurantId && !authLoading && user) {
       console.log('Fetching all data for restaurant:', restaurantId);
       fetchAllData();
     } else if (!authLoading && user && !restaurantId) {
-      console.log('User is authenticated but no restaurant ID found - this might be the issue');
+      console.log('User is authenticated but no restaurant ID found');
       setIsLoading(false); // Stop loading if no restaurant data
+    } else if (!authLoading && !user) {
+      console.log('No user authenticated');
+      setIsLoading(false);
     }
   }, [restaurantId, authLoading, user]);
 
@@ -206,13 +183,20 @@ const Orders = () => {
   const fetchAllData = async () => {
     try {
       setIsLoading(true);
+      console.log('Starting to fetch all data...');
+      
+      // Fetch customers first since statistics depends on it
+      await fetchCustomers();
+      
+      // Then fetch everything else in parallel
       await Promise.all([
         fetchOrders(),
-        fetchCustomers(),
         fetchStatistics(),
         fetchChartData(),
         fetchTopItems()
       ]);
+      
+      console.log('All data fetched successfully');
     } catch (error) {
       console.error('Error fetching data:', error);
       showAlert('error', 'Error', 'Failed to load data');
@@ -246,6 +230,7 @@ const Orders = () => {
       }
       
       console.log('Orders fetched successfully:', data?.length || 0, 'orders');
+      console.log('Orders data sample:', data?.slice(0, 2));
       if (data) {
         setAllOrders(data);
         setRecentOrders(data.slice(0, 5));
@@ -259,12 +244,18 @@ const Orders = () => {
   // Fetch customers data
   const fetchCustomers = async () => {
     try {
+      console.log('Fetching customers for user:', user.id);
       const { data, error } = await supabase
         .from('customers')
         .select('*')
         .eq('user_id', user.id);
 
-      if (error) throw error;
+      if (error) {
+        console.error('Error fetching customers:', error);
+        throw error;
+      }
+      
+      console.log('Customers fetched successfully:', data?.length || 0, 'customers');
       if (data) {
         setCustomers(data);
       }
@@ -276,15 +267,19 @@ const Orders = () => {
   // Fetch statistics
   const fetchStatistics = async () => {
     try {
+      console.log('Fetching statistics for user:', user.id, 'dateRange:', dateRange);
       const { data: orders, error } = await supabase
         .from('orders')
-        .select('status, total_amount, order_time')
+        .select('status, total_amount, created_at')
         .eq('user_id', user.id)
         .gte('created_at', dateRange.start.toISOString())
         .lte('created_at', dateRange.end.toISOString());
 
-      console.log('Statistics orders data:', orders);
-      if (error) throw error;
+      console.log('Statistics query result - orders:', orders?.length || 0, 'error:', error);
+      if (error) {
+        console.error('Statistics query error:', error);
+        throw error;
+      }
 
       const completedOrders = orders.filter(o => o.status === 'completed');
       const totalRevenue = completedOrders.reduce((sum, o) => sum + (o.total_amount || 0), 0);
@@ -302,6 +297,7 @@ const Orders = () => {
         conversionRate
       };
 
+      console.log('Calculated statistics:', stats);
       setStats(stats);
 
       // Set order status data for pie chart
@@ -540,6 +536,32 @@ const Orders = () => {
             <p>Auth Loading: {authLoading ? 'Yes' : 'No'}</p>
             <p>Data Loading: {isLoading ? 'Yes' : 'No'}</p>
           </div>
+        </motion.div>
+      </div>
+    );
+  }
+
+  // Show message if no user (not authenticated)
+  if (!authLoading && !user) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
+        <motion.div 
+          className="text-center max-w-md mx-auto p-8 bg-white rounded-lg shadow-lg"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+        >
+          <div className="text-6xl mb-4">🔒</div>
+          <h3 className="text-xl font-semibold text-gray-700 mb-2">Authentication Required</h3>
+          <p className="text-gray-500 mb-6">
+            Please log in to view your orders dashboard.
+          </p>
+          <Button 
+            variant="primary" 
+            onClick={() => window.location.href = '/login'}
+          >
+            Go to Login
+          </Button>
         </motion.div>
       </div>
     );
