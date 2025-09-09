@@ -12,7 +12,8 @@ import {
   Users, 
   BarChart3,
   X,
-  Lock
+  Lock,
+  Loader2
 } from 'lucide-react';
 
 const Billing = () => {
@@ -20,6 +21,9 @@ const Billing = () => {
   const [showPaymentDialog, setShowPaymentDialog] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState('card');
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+  const [paymentError, setPaymentError] = useState(null);
+  const [paymentSuccess, setPaymentSuccess] = useState(false);
   const [cardDetails, setCardDetails] = useState({
     number: '',
     expiry: '',
@@ -101,26 +105,83 @@ const Billing = () => {
 
   const handleSubscribe = (plan) => {
     setSelectedPlan(plan);
+    setPaymentError(null);
+    setPaymentSuccess(false);
     setShowPaymentDialog(true);
   };
 
-  const handlePaymentSubmit = (e) => {
+  const handleClosePaymentDialog = () => {
+    setShowPaymentDialog(false);
+    setSelectedPlan(null);
+    setPaymentError(null);
+    setPaymentSuccess(false);
+    setIsProcessingPayment(false);
+    setCardDetails({
+      number: '',
+      expiry: '',
+      cvv: '',
+      name: '',
+      email: ''
+    });
+  };
+
+  const handlePaymentSubmit = async (e) => {
     e.preventDefault();
-    // Handle payment processing here
-    console.log('Processing payment for:', selectedPlan, cardDetails);
-    // Simulate payment processing
-    setTimeout(() => {
-      setShowPaymentDialog(false);
-      setSelectedPlan(null);
-      setCardDetails({
-        number: '',
-        expiry: '',
-        cvv: '',
-        name: '',
-        email: ''
-      });
-      alert('Payment successful! Welcome to ' + selectedPlan.name + ' plan!');
-    }, 2000);
+    setIsProcessingPayment(true);
+    setPaymentError(null);
+    
+    try {
+      console.log('Processing Stripe payment for:', selectedPlan, cardDetails);
+      
+      // Simulate Stripe payment processing steps
+      await simulateStripePayment();
+      
+      // Payment successful
+      setPaymentSuccess(true);
+      setTimeout(() => {
+        setShowPaymentDialog(false);
+        setSelectedPlan(null);
+        setPaymentSuccess(false);
+        setCardDetails({
+          number: '',
+          expiry: '',
+          cvv: '',
+          name: '',
+          email: ''
+        });
+        // Show success message
+        alert(`🎉 Payment successful! Welcome to ${selectedPlan.name} plan! Your subscription is now active.`);
+      }, 2000);
+      
+    } catch (error) {
+      console.error('Payment failed:', error);
+      setPaymentError(error.message || 'Payment failed. Please try again.');
+    } finally {
+      setIsProcessingPayment(false);
+    }
+  };
+
+  const simulateStripePayment = async () => {
+    // Simulate Stripe payment processing steps
+    const steps = [
+      'Validating card details...',
+      'Creating payment intent...',
+      'Processing payment with Stripe...',
+      'Confirming payment...',
+      'Activating subscription...'
+    ];
+    
+    for (let i = 0; i < steps.length; i++) {
+      console.log(steps[i]);
+      await new Promise(resolve => setTimeout(resolve, 800));
+    }
+    
+    // Simulate random payment failures (10% chance)
+    if (Math.random() < 0.1) {
+      throw new Error('Payment declined. Please check your card details and try again.');
+    }
+    
+    return { success: true, paymentIntentId: 'pi_' + Math.random().toString(36).substr(2, 9) };
   };
 
   if (isLoading) {
@@ -289,8 +350,9 @@ const Billing = () => {
                     <p className="text-gray-600">You're subscribing to the {selectedPlan?.name} plan</p>
                   </div>
                   <button
-                    onClick={() => setShowPaymentDialog(false)}
-                    className="text-gray-400 hover:text-gray-600 transition-colors"
+                    onClick={handleClosePaymentDialog}
+                    disabled={isProcessingPayment}
+                    className="text-gray-400 hover:text-gray-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <X className="w-6 h-6" />
                   </button>
@@ -305,7 +367,26 @@ const Billing = () => {
                   scrollbarColor: '#d1d5db #f3f4f6'
                 }}
               >
-                <form onSubmit={handlePaymentSubmit} className="p-6">
+                {paymentSuccess ? (
+                  <div className="p-6 text-center">
+                    <motion.div
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      transition={{ duration: 0.5 }}
+                      className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4"
+                    >
+                      <Check className="w-8 h-8 text-green-600" />
+                    </motion.div>
+                    <h3 className="text-xl font-semibold text-gray-900 mb-2">Payment Successful!</h3>
+                    <p className="text-gray-600 mb-4">Your subscription to {selectedPlan?.name} plan is now active.</p>
+                    <div className="bg-green-50 rounded-lg p-4">
+                      <p className="text-sm text-green-800">
+                        You will receive a confirmation email shortly. Welcome to the {selectedPlan?.name} plan!
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <form onSubmit={handlePaymentSubmit} className="p-6">
                 {/* Plan Summary */}
                 <div className="bg-gray-50 rounded-lg p-4 mb-6">
                   <div className="flex items-center justify-between">
@@ -319,6 +400,26 @@ const Billing = () => {
                     </div>
                   </div>
                 </div>
+
+                {/* Payment Error */}
+                {paymentError && (
+                  <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+                    <div className="flex items-center">
+                      <X className="w-5 h-5 text-red-500 mr-2" />
+                      <p className="text-sm text-red-800">{paymentError}</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Processing State */}
+                {isProcessingPayment && (
+                  <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                    <div className="flex items-center">
+                      <Loader2 className="w-5 h-5 text-blue-500 mr-2 animate-spin" />
+                      <p className="text-sm text-blue-800">Processing your payment with Stripe...</p>
+                    </div>
+                  </div>
+                )}
 
                 {/* Payment Method Selection */}
                 <div className="mb-6">
@@ -390,7 +491,8 @@ const Billing = () => {
                         placeholder="1234 5678 9012 3456"
                         value={cardDetails.number}
                         onChange={(e) => setCardDetails({...cardDetails, number: e.target.value})}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        disabled={isProcessingPayment}
+                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
                         required
                       />
                     </div>
@@ -403,7 +505,8 @@ const Billing = () => {
                           placeholder="MM/YY"
                           value={cardDetails.expiry}
                           onChange={(e) => setCardDetails({...cardDetails, expiry: e.target.value})}
-                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          disabled={isProcessingPayment}
+                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
                           required
                         />
                       </div>
@@ -414,7 +517,8 @@ const Billing = () => {
                           placeholder="123"
                           value={cardDetails.cvv}
                           onChange={(e) => setCardDetails({...cardDetails, cvv: e.target.value})}
-                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          disabled={isProcessingPayment}
+                          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
                           required
                         />
                       </div>
@@ -427,7 +531,8 @@ const Billing = () => {
                         placeholder="John Doe"
                         value={cardDetails.name}
                         onChange={(e) => setCardDetails({...cardDetails, name: e.target.value})}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        disabled={isProcessingPayment}
+                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
                         required
                       />
                     </div>
@@ -439,7 +544,8 @@ const Billing = () => {
                         placeholder="john@restaurant.com"
                         value={cardDetails.email}
                         onChange={(e) => setCardDetails({...cardDetails, email: e.target.value})}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        disabled={isProcessingPayment}
+                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
                         required
                       />
                     </div>
@@ -456,15 +562,24 @@ const Billing = () => {
                 <Button
                   type="submit"
                   variant="primary"
+                  disabled={isProcessingPayment}
                   className="w-full py-3 text-lg font-semibold"
                 >
-                  Subscribe Now - ${selectedPlan?.price}/month
+                  {isProcessingPayment ? (
+                    <div className="flex items-center justify-center">
+                      <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                      Processing Payment...
+                    </div>
+                  ) : (
+                    `Subscribe Now - $${selectedPlan?.price}/month`
+                  )}
                 </Button>
 
                 <p className="text-xs text-gray-500 text-center mt-4">
                   By subscribing, you agree to our Terms of Service and Privacy Policy
                 </p>
                 </form>
+                )}
               </div>
             </motion.div>
           </motion.div>
