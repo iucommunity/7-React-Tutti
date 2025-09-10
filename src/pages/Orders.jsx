@@ -64,10 +64,10 @@ const Orders = () => {
   const restaurantId = restaurantData?.id || restaurantData?.restaurant_id || restaurantData?.restaurantId;
 
   // Time period state
-  const [timePeriod, setTimePeriod] = useState('today');
+  const [timePeriod, setTimePeriod] = useState('month');
   const [dateRange, setDateRange] = useState({
-    start: startOfDay(new Date()),
-    end: endOfDay(new Date())
+    start: startOfMonth(new Date()),
+    end: endOfMonth(new Date())
   });
 
   // Statistics state
@@ -201,8 +201,8 @@ const Orders = () => {
         end = endOfMonth(now);
         break;
       default:
-        start = startOfDay(now);
-        end = endOfDay(now);
+        start = startOfMonth(now);
+        end = endOfMonth(now);
     }
 
     console.log('Time period changed to:', timePeriod, 'Setting date range:', { start, end });
@@ -217,15 +217,15 @@ const Orders = () => {
     }
   }, [user, restaurantData, authLoading, fetchRestaurantDataForUser]);
 
-  // Ensure initial data fetch for default "Today" tab
+  // Ensure initial data fetch for default "Month" tab
   useEffect(() => {
     // Only run this effect once when component mounts and we have all required data
     if (user && restaurantId && !authLoading && dateRange && !isFetching && isMountedRef.current) {
-      console.log('Initial data fetch for default Today tab - restaurantId:', restaurantId, 'dateRange:', dateRange);
+      console.log('Initial data fetch for default Month tab - restaurantId:', restaurantId, 'dateRange:', dateRange);
       
       // Check if we haven't fetched data yet (previousDateRangeRef is null)
       if (!previousDateRangeRef.current) {
-        console.log('No previous data fetch, triggering initial fetch for Today tab');
+        console.log('No previous data fetch, triggering initial fetch for Month tab');
         fetchAllData();
       }
     }
@@ -606,7 +606,7 @@ const Orders = () => {
       case 'month':
         return 'This Month';
       default:
-        return 'Today';
+        return 'This Month';
     }
   };
 
@@ -747,7 +747,7 @@ const Orders = () => {
                 <Calendar className="h-5 w-5 text-gray-500" />
                 <span className="text-sm font-medium text-gray-700">Time Period:</span>
                 <div className="flex space-x-2">
-                  {['today', 'week', 'month'].map((period) => (
+                  {['month', 'week', 'today'].map((period) => (
                     <button
                       key={period}
                       onClick={() => setTimePeriod(period)}
