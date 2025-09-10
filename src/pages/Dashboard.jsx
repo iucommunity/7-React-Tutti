@@ -27,7 +27,6 @@ const Dashboard = () => {
   const [callsRange, setCallsRange] = useState('7d'); // '1d' | '7d' | '30d'
   const [outcomesRange, setOutcomesRange] = useState('7d'); // '1d' | '7d' | '30d'
   const [callsSeries, setCallsSeries] = useState([]);
-  const [ordersSeries, setOrdersSeries] = useState([]);
   const [labels, setLabels] = useState([]);
 
   // Outcomes distribution
@@ -40,7 +39,7 @@ const Dashboard = () => {
     return gradient;
   };
 
-  const callsOrdersData = useMemo(() => ({
+  const callsData = useMemo(() => ({
     labels,
     datasets: [
       {
@@ -60,25 +59,8 @@ const Dashboard = () => {
         pointHoverBackgroundColor: '#fff',
         pointHoverBorderColor: 'rgb(127, 81, 224)',
       },
-      {
-        label: 'Orders',
-        data: ordersSeries,
-        fill: true,
-        backgroundColor: function(context) {
-          const chart = context.chart;
-          const { ctx, chartArea } = chart;
-          if (!chartArea) return null;
-          return createGradient(ctx, chartArea, 'rgb(255, 140, 0, 0.5)', 'rgb(255, 140, 0, 0.05)');
-        },
-        borderColor: 'rgb(255, 140, 0)',
-        tension: 0.4,
-        pointBackgroundColor: 'rgb(255, 140, 0)',
-        pointBorderColor: '#fff',
-        pointHoverBackgroundColor: '#fff',
-        pointHoverBorderColor: 'rgb(255, 140, 0)',
-      },
     ],
-  }), [labels, callsSeries, ordersSeries]);
+  }), [labels, callsSeries]);
 
   const outcomesData = useMemo(() => ({
     labels: ['Completed', 'Failed', 'Pending'],
@@ -260,33 +242,21 @@ const Dashboard = () => {
       if (!isMountedRef.current) return;
       const start = getRangeStart(callsRange).toISOString();
       try {
-        const [{ data: callsData }, { data: ordersData }] = await Promise.all([
-          requestQueue.add(() =>
-            supabase
-              .from('calls')
-              .select('id, created_at')
-              .eq('user_id', userId)
-              .gte('created_at', start)
-          ),
-          requestQueue.add(() =>
-            supabase
-              .from('orders')
-              .select('id, created_at')
-              .eq('user_id', userId)
-              .gte('created_at', start)
-          ),
-        ]);
+        const { data: callsData } = await requestQueue.add(() =>
+          supabase
+            .from('calls')
+            .select('id, created_at')
+            .eq('user_id', userId)
+            .gte('created_at', start)
+        );
 
         const callsTimestamps = (callsData || []).map(r => r.created_at);
-        const ordersTimestamps = (ordersData || []).map(r => r.created_at);
         setLabels(buildLabels(callsRange));
         setCallsSeries(groupTimestampsToSeries(callsTimestamps, callsRange));
-        setOrdersSeries(groupTimestampsToSeries(ordersTimestamps, callsRange));
       } catch (e) {
         console.error("Error fetching chart data:", e);
         setLabels(buildLabels(callsRange));
         setCallsSeries([]);
-        setOrdersSeries([]);
       }
     };
     
@@ -408,7 +378,7 @@ const Dashboard = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-cardBg p-6 rounded-2xl shadow-soft animate-slideInLeft">
           <div className="flex justify-between items-center mb-4">
-            <h3 className="text-xl font-bold text-textDark">Calls & Orders ({callsRange})</h3>
+            <h3 className="text-xl font-bold text-textDark">Calls ({callsRange})</h3>
             <div className="flex space-x-2">
               <button 
                 onClick={() => setCallsRange('1d')} 
@@ -431,7 +401,7 @@ const Dashboard = () => {
             </div>
           </div>
           <div className="h-64">
-            <Line data={callsOrdersData} options={chartOptions} />
+            <Line data={callsData} options={chartOptions} />
           </div>
         </div>
         
