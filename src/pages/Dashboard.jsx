@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { Line, Doughnut } from 'react-chartjs-2';
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, ArcElement, Tooltip, Legend } from 'chart.js';
 import { supabase } from '../supabaseClient.jsx';
@@ -17,6 +17,8 @@ ChartJS.register(
 const Dashboard = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [userId, setUserId] = useState(null);
+  const isMountedRef = useRef(true);
+  const lastFetchTimeRef = useRef(0);
 
   // Cards
   const [totalCalls, setTotalCalls] = useState(0);
@@ -231,17 +233,39 @@ const Dashboard = () => {
   useEffect(() => {
     const loadUser = async () => {
       const { data, error } = await supabase.auth.getUser();
-      if (!error && data?.user) {
+      if (!error && data?.user && isMountedRef.current) {
         setUserId(data.user.id);
       }
     };
     loadUser();
   }, []);
 
+  // Initialize component state
+  useEffect(() => {
+    console.log('Dashboard component mounting, initializing...');
+    isMountedRef.current = true;
+    lastFetchTimeRef.current = 0;
+    
+    return () => {
+      console.log('Dashboard component unmounting, cleaning up...');
+      isMountedRef.current = false;
+    };
+  }, []);
+
   useEffect(() => {
     if (!userId) return;
     
     const fetchCards = async () => {
+      if (!isMountedRef.current) return;
+      
+      // Prevent too frequent fetches (minimum 500ms between fetches)
+      const now = Date.now();
+      if (now - lastFetchTimeRef.current < 500) {
+        console.log('Too frequent fetch requests, skipping...');
+        return;
+      }
+      lastFetchTimeRef.current = now;
+      
       setIsLoading(true);
       try {
         // Get start date for 30 days ago (1 month)
@@ -303,7 +327,9 @@ const Dashboard = () => {
       } catch (e) {
         console.error("Error fetching dashboard data:", e);
       } finally {
-        setIsLoading(false);
+        if (isMountedRef.current) {
+          setIsLoading(false);
+        }
       }
     };
     
@@ -314,6 +340,7 @@ const Dashboard = () => {
     if (!userId) return;
     
     const fetchCallsChart = async () => {
+      if (!isMountedRef.current) return;
       const start = getRangeStart(callsRange).toISOString();
       try {
         const [{ data: callsData }, { data: ordersData }] = await Promise.all([
@@ -349,6 +376,7 @@ const Dashboard = () => {
     if (!userId) return;
     
     const fetchOutcomes = async () => {
+      if (!isMountedRef.current) return;
       const start = getRangeStart(outcomesRange).toISOString();
       try {
         const { data } = await supabase

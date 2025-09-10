@@ -97,8 +97,13 @@ const Orders = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   
-  // Refs for click outside detection
+  // Refs for click outside detection and optimization
   const dropdownRef = useRef(null);
+  const previousDateRangeRef = useRef(null);
+  const isMountedRef = useRef(true);
+  const abortControllerRef = useRef(null);
+  const fetchTimeoutRef = useRef(null);
+  const lastFetchTimeRef = useRef(0);
 
   // Alert state
   const [alert, setAlert] = useState({
@@ -120,7 +125,7 @@ const Orders = () => {
 
   // Single effect to handle all data loading
   useEffect(() => {
-    console.log('Orders useEffect - restaurantId:', restaurantId, 'authLoading:', authLoading, 'user:', user?.email);
+    console.log('Orders useEffect - restaurantId:', restaurantId, 'authLoading:', authLoading, 'user:', user?.email, 'dateRange:', dateRange);
     
     // Only proceed if authentication is stable
     if (authLoading) {
@@ -128,26 +133,52 @@ const Orders = () => {
       return;
     }
     
-    if (!user) {
-      console.log('No user authenticated, stopping loading');
-      setIsLoading(false);
+    if (!user || !user.id) {
+      console.log('No user authenticated or invalid user data, stopping loading');
+      if (isMountedRef.current) {
+        setIsLoading(false);
+      }
       return;
     }
     
     if (!restaurantId) {
       console.log('User authenticated but no restaurant ID found');
-      setIsLoading(false);
+      if (isMountedRef.current) {
+        setIsLoading(false);
+      }
       return;
     }
     
-    // All conditions met, fetch data (but only if not already fetching)
-    if (!isFetching) {
-      console.log('All conditions met, fetching data for restaurant:', restaurantId);
-      fetchAllData();
-    } else {
-      console.log('Already fetching data, skipping...');
+    // Additional stability check - ensure we have valid date range
+    if (!dateRange || !dateRange.start || !dateRange.end) {
+      console.log('Invalid date range, skipping fetch');
+      return;
     }
-  }, [restaurantId, authLoading, user, timePeriod]); // Include timePeriod to trigger refetch when it changes
+    
+    // Check if dateRange has actually changed to prevent unnecessary fetches
+    const dateRangeChanged = !previousDateRangeRef.current || 
+      previousDateRangeRef.current.start.getTime() !== dateRange.start.getTime() ||
+      previousDateRangeRef.current.end.getTime() !== dateRange.end.getTime();
+    
+    if (dateRangeChanged) {
+      console.log('Date range changed, updating ref and fetching data');
+      previousDateRangeRef.current = { start: dateRange.start, end: dateRange.end };
+    }
+    
+    // All conditions met, fetch data (but only if not already fetching and dateRange changed)
+    if (!isFetching && (dateRangeChanged || !previousDateRangeRef.current) && isMountedRef.current) {
+      console.log('All conditions met, fetching data for restaurant:', restaurantId, 'dateRange:', dateRange);
+      
+      // Use direct fetch for better stability
+      fetchAllData();
+    } else if (isFetching) {
+      console.log('Already fetching data, skipping...');
+    } else if (!isMountedRef.current) {
+      console.log('Component unmounted, skipping fetch');
+    } else {
+      console.log('Date range unchanged, skipping fetch');
+    }
+  }, [restaurantId, authLoading, user, dateRange]); // Include dateRange to trigger refetch when time period changes
 
   // Update date range when time period changes
   useEffect(() => {
@@ -189,6 +220,30 @@ const Orders = () => {
     };
   }, []);
 
+  // Initialize component state
+  useEffect(() => {
+    console.log('Orders component mounting, initializing...');
+    isMountedRef.current = true;
+    lastFetchTimeRef.current = 0;
+    
+    return () => {
+      console.log('Orders component unmounting, cleaning up...');
+      isMountedRef.current = false;
+      
+      // Cancel any ongoing requests
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+        console.log('Aborted ongoing requests');
+      }
+      
+      // Clear any pending timeouts
+      if (fetchTimeoutRef.current) {
+        clearTimeout(fetchTimeoutRef.current);
+        console.log('Cleared pending fetch timeout');
+      }
+    };
+  }, []);
+
 
   // Retry mechanism with exponential backoff
   const retryWithBackoff = async (fn, maxRetries = 3, baseDelay = 1000) => {
@@ -204,6 +259,21 @@ const Orders = () => {
     }
   };
 
+  // Simple debounced fetch function
+  const debouncedFetchAllData = () => {
+    // Clear any existing timeout
+    if (fetchTimeoutRef.current) {
+      clearTimeout(fetchTimeoutRef.current);
+    }
+    
+    // Set a new timeout
+    fetchTimeoutRef.current = setTimeout(() => {
+      if (isMountedRef.current && !isFetching) {
+        fetchAllData();
+      }
+    }, 100); // 100ms debounce
+  };
+
   // Optimized fetch all data - single query approach
   const fetchAllData = async () => {
     if (isFetching) {
@@ -211,14 +281,37 @@ const Orders = () => {
       return;
     }
     
+    // Check if component is still mounted
+    if (!isMountedRef.current) {
+      console.log('Component unmounted, skipping fetch');
+      return;
+    }
+    
+    // Prevent too frequent fetches (minimum 1000ms between fetches)
+    const now = Date.now();
+    if (now - lastFetchTimeRef.current < 1000) {
+      console.log('Too frequent fetch requests, skipping...');
+      return;
+    }
+    lastFetchTimeRef.current = now;
+    
     try {
       setIsFetching(true);
       setIsLoading(true);
-      console.log('Starting to fetch all data...');
+      console.log('Starting to fetch all data for dateRange:', dateRange);
+      
+      // Create new AbortController for this request
+      const abortController = new AbortController();
+      abortControllerRef.current = abortController;
       
       // Single optimized query to get all orders data with customer info
-      const { data: ordersData, error: ordersError } = await retryWithBackoff(() => 
-        supabase
+      const { data: ordersData, error: ordersError } = await retryWithBackoff(() => {
+        // Check if request was aborted
+        if (abortController.signal.aborted) {
+          throw new Error('Request aborted');
+        }
+        
+        return supabase
           .from('orders')
           .select(`
             *,
@@ -232,24 +325,43 @@ const Orders = () => {
           .gte('created_at', dateRange.start.toISOString())
           .lte('created_at', dateRange.end.toISOString())
           .order('created_at', { ascending: false })
-      );
+          .abortSignal(abortController.signal);
+      });
 
       if (ordersError) {
         console.error('Error fetching orders:', ordersError);
         throw ordersError;
       }
 
+      // Check if component is still mounted before continuing
+      if (!isMountedRef.current) {
+        console.log('Component unmounted during fetch, aborting');
+        return;
+      }
+
       // Fetch customers separately (needed for active customers count)
-      const { data: customersData, error: customersError } = await retryWithBackoff(() =>
-        supabase
+      const { data: customersData, error: customersError } = await retryWithBackoff(() => {
+        // Check if request was aborted
+        if (abortController.signal.aborted) {
+          throw new Error('Request aborted');
+        }
+        
+        return supabase
           .from('customers')
           .select('id')
           .eq('user_id', user.id)
-      );
+          .abortSignal(abortController.signal);
+      });
 
       if (customersError) {
         console.error('Error fetching customers:', customersError);
         // Don't throw here, just log the error and continue
+      }
+
+      // Check if component is still mounted before processing data
+      if (!isMountedRef.current) {
+        console.log('Component unmounted during data processing, aborting');
+        return;
       }
 
       console.log('Orders fetched successfully:', ordersData?.length || 0, 'orders');
@@ -352,11 +464,19 @@ const Orders = () => {
       
       console.log('All data processed successfully');
     } catch (error) {
-      console.error('Error fetching data after retries:', error);
-      showAlert('error', 'Error', 'Failed to load data after multiple attempts. Please try refreshing the page.');
+      // Don't show error alerts if component is unmounted or request was aborted
+      if (isMountedRef.current && !error.message?.includes('aborted')) {
+        console.error('Error fetching data after retries:', error);
+        showAlert('error', 'Error', 'Failed to load data after multiple attempts. Please try refreshing the page.');
+      } else {
+        console.log('Request aborted or component unmounted, not showing error');
+      }
     } finally {
-      setIsLoading(false);
-      setIsFetching(false);
+      // Only update state if component is still mounted
+      if (isMountedRef.current) {
+        setIsLoading(false);
+        setIsFetching(false);
+      }
     }
   };
 
@@ -373,11 +493,18 @@ const Orders = () => {
 
   const handleRefresh = async () => {
     console.log('Manual refresh triggered');
+    if (!isMountedRef.current) {
+      console.log('Component unmounted, skipping refresh');
+      return;
+    }
+    
     if (user && restaurantId) {
       await fetchAllData();
     } else {
       console.log('Cannot refresh: missing user or restaurantId');
-      showAlert('warning', 'Cannot Refresh', 'Please ensure you are logged in and have a restaurant profile set up.');
+      if (isMountedRef.current) {
+        showAlert('warning', 'Cannot Refresh', 'Please ensure you are logged in and have a restaurant profile set up.');
+      }
     }
   };
 
@@ -618,13 +745,17 @@ const Orders = () => {
                     <button
                       key={period}
                       onClick={() => setTimePeriod(period)}
-                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                      disabled={isFetching}
+                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 flex items-center space-x-2 ${
                         timePeriod === period
                           ? 'bg-primary text-white shadow-md'
                           : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                      }`}
+                      } ${isFetching ? 'opacity-75 cursor-not-allowed' : ''}`}
                     >
-                      {period === 'today' ? 'Today' : period === 'week' ? 'This Week' : 'This Month'}
+                      {isFetching && timePeriod === period && (
+                        <RefreshCw className="h-3 w-3 animate-spin" />
+                      )}
+                      <span>{period === 'today' ? 'Today' : period === 'week' ? 'This Week' : 'This Month'}</span>
                     </button>
                   ))}
                 </div>
