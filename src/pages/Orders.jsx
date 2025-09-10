@@ -613,12 +613,6 @@ const Orders = () => {
           <div className="animate-spin rounded-full h-16 w-16 border-4 border-primary border-t-transparent mx-auto mb-6"></div>
           <h3 className="text-xl font-semibold text-gray-700 mb-2">Loading Orders Dashboard</h3>
           <p className="text-gray-500">Fetching your restaurant data...</p>
-          <div className="mt-4 text-sm text-gray-400">
-            <p>User: {user?.email || 'No user'}</p>
-            <p>Restaurant ID: {restaurantId || 'No restaurant ID'}</p>
-            <p>Auth Loading: {authLoading ? 'Yes' : 'No'}</p>
-            <p>Data Loading: {isLoading ? 'Yes' : 'No'}</p>
-          </div>
         </motion.div>
       </div>
     );
