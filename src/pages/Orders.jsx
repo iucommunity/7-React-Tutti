@@ -76,7 +76,6 @@ const Orders = () => {
     completedOrders: 0,
     failedOrders: 0,
     pendingOrders: 0,
-    activeCustomers: 0,
     totalRevenue: 0,
     averageOrderValue: 0,
     conversionRate: 0
@@ -85,7 +84,6 @@ const Orders = () => {
   // Orders and data state
   const [recentOrders, setRecentOrders] = useState([]);
   const [allOrders, setAllOrders] = useState([]);
-  const [customers, setCustomers] = useState([]);
   const [chartData, setChartData] = useState([]);
   const [orderStatusData, setOrderStatusData] = useState([]);
   const [topItems, setTopItems] = useState([]);
@@ -351,24 +349,6 @@ const Orders = () => {
         return;
       }
 
-      // Fetch customers separately (needed for active customers count)
-      const { data: customersData, error: customersError } = await requestQueue.add(() => {
-        // Check if request was aborted
-        if (abortController.signal.aborted) {
-          throw new Error('Request aborted');
-        }
-        
-        return supabase
-          .from('customers')
-          .select('id')
-          .eq('user_id', user.id)
-          .abortSignal(abortController.signal);
-      });
-
-      if (customersError) {
-        console.error('Error fetching customers:', customersError);
-        // Don't throw here, just log the error and continue
-      }
 
       // Check if component is still mounted before processing data
       if (!isMountedRef.current) {
@@ -377,7 +357,6 @@ const Orders = () => {
       }
 
       console.log('Orders fetched successfully:', ordersData?.length || 0, 'orders');
-      console.log('Customers fetched successfully:', customersData?.length || 0, 'customers');
 
       // Process all data from the single orders query
       if (ordersData) {
@@ -395,7 +374,6 @@ const Orders = () => {
           completedOrders: completedOrders.length,
           failedOrders: ordersData.filter(o => o.status === 'failed').length,
           pendingOrders: ordersData.filter(o => o.status === 'pending').length,
-          activeCustomers: customersData?.length || 0,
           totalRevenue,
           averageOrderValue,
           conversionRate
@@ -793,19 +771,19 @@ const Orders = () => {
               trend: 'up'
             },
             { 
+              title: 'Failed Orders', 
+              value: stats.failedOrders, 
+              icon: XCircle, 
+              color: 'red',
+              change: '-3%',
+              trend: 'down'
+            },
+            { 
               title: 'Total Revenue', 
               value: formatCurrency(stats.totalRevenue), 
               icon: DollarSign, 
               color: 'emerald',
               change: '+15%',
-              trend: 'up'
-            },
-            { 
-              title: 'Active Customers', 
-              value: stats.activeCustomers, 
-              icon: Users, 
-              color: 'purple',
-              change: '+5%',
               trend: 'up'
             }
           ].map((stat, index) => (
