@@ -3,6 +3,10 @@ import { Line, Doughnut } from 'react-chartjs-2';
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, ArcElement, Tooltip, Legend } from 'chart.js';
 import { supabase } from '../supabaseClient.jsx';
 import { motion } from 'framer-motion';
+import { useAuth } from '../contexts/AuthContext';
+import { useData } from '../contexts/DataContext';
+import { usePageLoad } from '../hooks/usePageLoad';
+import { requestQueue } from '../utils/requestQueue';
 
 ChartJS.register(
   CategoryScale,
@@ -15,16 +19,11 @@ ChartJS.register(
 );
 
 const Dashboard = () => {
-  const [isLoading, setIsLoading] = useState(true);
+  const { user } = useAuth();
+  const { dashboardData, isLoading, fetchDashboardData } = useData();
+  const { signalPageLoaded } = usePageLoad();
   const [userId, setUserId] = useState(null);
   const isMountedRef = useRef(true);
-  const lastFetchTimeRef = useRef(0);
-
-  // Cards
-  const [totalCalls, setTotalCalls] = useState(0);
-  const [totalCustomers, setTotalCustomers] = useState(0);
-  const [totalDurationSeconds, setTotalDurationSeconds] = useState(0);
-  const [aiNumberStatus, setAiNumberStatus] = useState('—');
 
   // Charts state - separate ranges for each chart
   const [callsRange, setCallsRange] = useState('7d'); // '1d' | '7d' | '30d'
@@ -230,21 +229,17 @@ const Dashboard = () => {
     return counts;
   };
 
+  // Load user and restaurant data from AuthContext
   useEffect(() => {
-    const loadUser = async () => {
-      const { data, error } = await supabase.auth.getUser();
-      if (!error && data?.user && isMountedRef.current) {
-        setUserId(data.user.id);
-      }
-    };
-    loadUser();
-  }, []);
+    if (user && isMountedRef.current) {
+      setUserId(user.id);
+    }
+  }, [user]);
 
   // Initialize component state
   useEffect(() => {
     console.log('Dashboard component mounting, initializing...');
     isMountedRef.current = true;
-    lastFetchTimeRef.current = 0;
     
     return () => {
       console.log('Dashboard component unmounting, cleaning up...');
@@ -252,89 +247,28 @@ const Dashboard = () => {
     };
   }, []);
 
+  // Fetch dashboard data when user is available
   useEffect(() => {
-    if (!userId) return;
-    
-    const fetchCards = async () => {
-      if (!isMountedRef.current) return;
-      
-      // Prevent too frequent fetches (minimum 500ms between fetches)
-      const now = Date.now();
-      if (now - lastFetchTimeRef.current < 500) {
-        console.log('Too frequent fetch requests, skipping...');
-        return;
-      }
-      lastFetchTimeRef.current = now;
-      
-      setIsLoading(true);
-      try {
-        // Get start date for 30 days ago (1 month)
-        const monthAgo = new Date();
-        monthAgo.setDate(monthAgo.getDate() - 30);
-        const monthAgoISO = monthAgo.toISOString();
+    if (userId && isMountedRef.current) {
+      console.log('Fetching dashboard data for user:', userId);
+      fetchDashboardData(userId);
+    }
+  }, [userId, fetchDashboardData]);
 
-        // Execute all queries in parallel
-        const [
-          callsCountRes, 
-          customersCountRes, 
-          callsDurationRes, 
-          aiStatusRes
-        ] = await Promise.all([
-          supabase
-            .from('calls')
-            .select('id', { count: 'exact', head: true })
-            .eq('user_id', userId)
-            .gte('created_at', monthAgoISO),
-          supabase
-            .from('customers')
-            .select('id', { count: 'exact', head: true })
-            .eq('user_id', userId)
-            .gte('created_at', monthAgoISO),
-          supabase
-            .from('calls')
-            .select('duration')
-            .eq('user_id', userId)
-            .gte('created_at', monthAgoISO),
-          supabase
-            .from('ai_phones')
-            .select('status')
-            .eq('user_id', userId)
-            .limit(1)
-        ]);
-      
-        // Handle calls count
-        if (callsCountRes.error) throw callsCountRes.error;
-        setTotalCalls(callsCountRes.count || 0);
-      
-        // Handle customers count
-        if (customersCountRes.error) throw customersCountRes.error;
-        setTotalCustomers(customersCountRes.count || 0);
-      
-        // Handle duration calculation
-        if (callsDurationRes.error) throw callsDurationRes.error;
-        const totalSec = (callsDurationRes.data || []).reduce(
-          (acc, row) => acc + (Number(row.duration) || 0), 
-          0
-        );
-        setTotalDurationSeconds(totalSec);
-      
-        // Handle AI status
-        if (aiStatusRes.error) throw aiStatusRes.error;
-        const statusRow = aiStatusRes.data && aiStatusRes.data.length > 0 
-          ? aiStatusRes.data[0] 
-          : null;
-        setAiNumberStatus(statusRow?.status || '—');
-      } catch (e) {
-        console.error("Error fetching dashboard data:", e);
-      } finally {
-        if (isMountedRef.current) {
-          setIsLoading(false);
-        }
-      }
-    };
-    
-    fetchCards();
-  }, [userId]);
+  // Track if charts are loaded
+  const [chartsLoaded, setChartsLoaded] = useState({
+    callsChart: false,
+    outcomesChart: false
+  });
+
+  // Signal page loaded when all data is loaded and component has rendered
+  useEffect(() => {
+    const allChartsLoaded = chartsLoaded.callsChart && chartsLoaded.outcomesChart;
+    if (allChartsLoaded && !isLoading.dashboard && userId) {
+      console.log('Dashboard fully loaded - data and charts ready, signaling completion immediately');
+      signalPageLoaded();
+    }
+  }, [chartsLoaded, isLoading.dashboard, userId, signalPageLoaded]);
 
   useEffect(() => {
     if (!userId) return;
@@ -344,16 +278,20 @@ const Dashboard = () => {
       const start = getRangeStart(callsRange).toISOString();
       try {
         const [{ data: callsData }, { data: ordersData }] = await Promise.all([
-          supabase
-            .from('calls')
-            .select('id, created_at')
-            .eq('user_id', userId)
-            .gte('created_at', start),
-          supabase
-            .from('orders')
-            .select('id, created_at')
-            .eq('user_id', userId)
-            .gte('created_at', start),
+          requestQueue.add(() =>
+            supabase
+              .from('calls')
+              .select('id, created_at')
+              .eq('user_id', userId)
+              .gte('created_at', start)
+          ),
+          requestQueue.add(() =>
+            supabase
+              .from('orders')
+              .select('id, created_at')
+              .eq('user_id', userId)
+              .gte('created_at', start)
+          ),
         ]);
 
         const callsTimestamps = (callsData || []).map(r => r.created_at);
@@ -361,11 +299,13 @@ const Dashboard = () => {
         setLabels(buildLabels(callsRange));
         setCallsSeries(groupTimestampsToSeries(callsTimestamps, callsRange));
         setOrdersSeries(groupTimestampsToSeries(ordersTimestamps, callsRange));
+        setChartsLoaded(prev => ({ ...prev, callsChart: true }));
       } catch (e) {
         console.error("Error fetching chart data:", e);
         setLabels(buildLabels(callsRange));
         setCallsSeries([]);
         setOrdersSeries([]);
+        setChartsLoaded(prev => ({ ...prev, callsChart: true })); // Still mark as loaded even on error
       }
     };
     
@@ -379,11 +319,13 @@ const Dashboard = () => {
       if (!isMountedRef.current) return;
       const start = getRangeStart(outcomesRange).toISOString();
       try {
-        const { data } = await supabase
-          .from('orders')
-          .select('status')
-          .eq('user_id', userId)
-          .gte('created_at', start);
+        const { data } = await requestQueue.add(() =>
+          supabase
+            .from('orders')
+            .select('status')
+            .eq('user_id', userId)
+            .gte('created_at', start)
+        );
           
         const counts = { completed: 0, failed: 0, pending: 0 };
         
@@ -399,16 +341,18 @@ const Dashboard = () => {
         }
         
         setOutcomeCounts(counts);
+        setChartsLoaded(prev => ({ ...prev, outcomesChart: true }));
       } catch (e) {
         console.error("Error fetching outcomes data:", e);
         setOutcomeCounts({ completed: 0, failed: 0, pending: 0 });
+        setChartsLoaded(prev => ({ ...prev, outcomesChart: true })); // Still mark as loaded even on error
       }
     };
     
     fetchOutcomes();
   }, [userId, outcomesRange]);
 
-  if (isLoading) {
+  if (isLoading.dashboard) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
         <motion.div 
@@ -425,9 +369,21 @@ const Dashboard = () => {
     );
   }
 
+  // Check if page is fully loaded
+  const allChartsLoaded = chartsLoaded.callsChart && chartsLoaded.outcomesChart;
+  const isPageFullyLoaded = !isLoading.dashboard && allChartsLoaded && userId;
+
   return (
     <div className="animate-fadeInUp m-6 p-6 rounded-2xl shadow-medium">
-      <h2 className="text-3xl lg:text-4xl font-extrabold mb-6 text-textDark">Overview</h2>
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="text-3xl lg:text-4xl font-extrabold text-textDark">Overview</h2>
+        {!isPageFullyLoaded && (
+          <div className="flex items-center text-textMedium">
+            <div className="animate-spin rounded-full h-4 w-4 border-2 border-primary border-t-transparent mr-2"></div>
+            <span className="text-sm">Loading...</span>
+          </div>
+        )}
+      </div>
 
       {/* Metric Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
@@ -435,7 +391,7 @@ const Dashboard = () => {
         <div className="bg-cardBg p-6 rounded-xl shadow-soft animate-fadeInUp delay-100 flex flex-col justify-between">
           <div>
             <h3 className="text-lg text-textMedium mb-2">Total Calls</h3>
-            <p className="text-textDark text-3xl font-bold">{isLoading ? '—' : totalCalls}</p>
+            <p className="text-textDark text-3xl font-bold">{isLoading.dashboard ? '—' : dashboardData.totalCalls}</p>
           </div>
           <div className="flex items-center text-success mt-2">
             <span className="mr-1">📞</span>
@@ -447,7 +403,7 @@ const Dashboard = () => {
         <div className="bg-cardBg p-6 rounded-xl shadow-soft animate-fadeInUp delay-200 flex flex-col justify-between">
           <div>
             <h3 className="text-lg text-textMedium mb-2">Total Customers</h3>
-            <p className="text-textDark text-3xl font-bold">{isLoading ? '—' : totalCustomers}</p>
+            <p className="text-textDark text-3xl font-bold">{isLoading.dashboard ? '—' : dashboardData.totalCustomers}</p>
           </div>
           <div className="flex items-center text-textMedium mt-2">
             <span className="mr-1">👤</span>
@@ -459,7 +415,7 @@ const Dashboard = () => {
         <div className="bg-cardBg p-6 rounded-xl shadow-soft animate-fadeInUp delay-300 flex flex-col justify-between">
           <div>
             <h3 className="text-lg text-textMedium mb-2">Total Minutes</h3>
-            <p className="text-textDark text-3xl font-bold">{isLoading ? '—' : formatSecondsAsMinutes(totalDurationSeconds)}</p>
+            <p className="text-textDark text-3xl font-bold">{isLoading.dashboard ? '—' : formatSecondsAsMinutes(dashboardData.totalDurationSeconds)}</p>
           </div>
           <div className="flex items-center text-textMedium mt-2">
             <span className="mr-1">🕒</span>
@@ -471,8 +427,8 @@ const Dashboard = () => {
         <div className="bg-cardBg p-6 rounded-xl shadow-soft animate-fadeInUp delay-400 flex flex-col justify-between">
           <div>
             <h3 className="text-lg text-textMedium mb-2">AI Number Status</h3>
-            <p className={`text-3xl font-bold ${aiNumberStatus === 'active' ? 'text-success' : 'text-danger'}`}>
-              {isLoading ? '—' : (aiNumberStatus === 'active' ? 'Active' : 'Inactive')}
+            <p className={`text-3xl font-bold ${dashboardData.aiNumberStatus === 'active' ? 'text-success' : 'text-danger'}`}>
+              {isLoading.dashboard ? '—' : (dashboardData.aiNumberStatus === 'active' ? 'Active' : 'Inactive')}
             </p>
           </div>
           <div className="flex items-center text-textMedium mt-2">

@@ -5,6 +5,8 @@ import Button from '../components/base/Button';
 import Alert from '../components/base/Alert';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
+import { usePageLoad } from '../hooks/usePageLoad';
+import { requestQueue } from '../utils/requestQueue';
 import { 
   LineChart, 
   Line, 
@@ -55,7 +57,8 @@ import {
 
 const Orders = () => {
   // Use AuthContext for consistent authentication
-  const { user, restaurantData, loading: authLoading } = useAuth();
+  const { user, restaurantData, loading: authLoading, fetchRestaurantDataForUser } = useAuth();
+  const { signalPageLoaded } = usePageLoad();
   const [isLoading, setIsLoading] = useState(true);
   const [isFetching, setIsFetching] = useState(false);
   
@@ -166,6 +169,7 @@ const Orders = () => {
     }
     
     // All conditions met, fetch data (but only if not already fetching and dateRange changed)
+    // Also fetch on initial load when previousDateRangeRef is null
     if (!isFetching && (dateRangeChanged || !previousDateRangeRef.current) && isMountedRef.current) {
       console.log('All conditions met, fetching data for restaurant:', restaurantId, 'dateRange:', dateRange);
       
@@ -179,6 +183,15 @@ const Orders = () => {
       console.log('Date range unchanged, skipping fetch');
     }
   }, [restaurantId, authLoading, user, dateRange]); // Include dateRange to trigger refetch when time period changes
+
+  // Ensure data is fetched when Orders page is first navigated to
+  useEffect(() => {
+    if (user && restaurantId && !authLoading && !isFetching && !isLoading) {
+      console.log('Orders page mounted - ensuring data is fetched for today');
+      // Force fetch data for today's orders
+      fetchAllData();
+    }
+  }, [user, restaurantId, authLoading]); // Only run when these dependencies change
 
   // Update date range when time period changes
   useEffect(() => {
@@ -203,8 +216,31 @@ const Orders = () => {
         end = endOfDay(now);
     }
 
+    console.log('Time period changed to:', timePeriod, 'Setting date range:', { start, end });
     setDateRange({ start, end });
   }, [timePeriod]);
+
+  // Fetch restaurant data when user is available
+  useEffect(() => {
+    if (user && !restaurantData && !authLoading && isMountedRef.current) {
+      console.log('Fetching restaurant data for Orders page');
+      fetchRestaurantDataForUser();
+    }
+  }, [user, restaurantData, authLoading, fetchRestaurantDataForUser]);
+
+  // Ensure initial data fetch for default "Today" tab
+  useEffect(() => {
+    // Only run this effect once when component mounts and we have all required data
+    if (user && restaurantId && !authLoading && dateRange && !isFetching && isMountedRef.current) {
+      console.log('Initial data fetch for default Today tab - restaurantId:', restaurantId, 'dateRange:', dateRange);
+      
+      // Check if we haven't fetched data yet (previousDateRangeRef is null)
+      if (!previousDateRangeRef.current) {
+        console.log('No previous data fetch, triggering initial fetch for Today tab');
+        fetchAllData();
+      }
+    }
+  }, [user, restaurantId, authLoading]); // Only depend on auth-related changes
 
   // Handle click outside dropdown
   useEffect(() => {
@@ -245,19 +281,6 @@ const Orders = () => {
   }, []);
 
 
-  // Retry mechanism with exponential backoff
-  const retryWithBackoff = async (fn, maxRetries = 3, baseDelay = 1000) => {
-    for (let i = 0; i < maxRetries; i++) {
-      try {
-        return await fn();
-      } catch (error) {
-        if (i === maxRetries - 1) throw error;
-        const delay = baseDelay * Math.pow(2, i) + Math.random() * 1000;
-        console.warn(`Request failed, retrying in ${delay}ms... (attempt ${i + 1}/${maxRetries})`);
-        await new Promise(resolve => setTimeout(resolve, delay));
-      }
-    }
-  };
 
   // Simple debounced fetch function
   const debouncedFetchAllData = () => {
@@ -305,7 +328,7 @@ const Orders = () => {
       abortControllerRef.current = abortController;
       
       // Single optimized query to get all orders data with customer info
-      const { data: ordersData, error: ordersError } = await retryWithBackoff(() => {
+      const { data: ordersData, error: ordersError } = await requestQueue.add(() => {
         // Check if request was aborted
         if (abortController.signal.aborted) {
           throw new Error('Request aborted');
@@ -340,7 +363,7 @@ const Orders = () => {
       }
 
       // Fetch customers separately (needed for active customers count)
-      const { data: customersData, error: customersError } = await retryWithBackoff(() => {
+      const { data: customersData, error: customersError } = await requestQueue.add(() => {
         // Check if request was aborted
         if (abortController.signal.aborted) {
           throw new Error('Request aborted');
@@ -476,6 +499,8 @@ const Orders = () => {
       if (isMountedRef.current) {
         setIsLoading(false);
         setIsFetching(false);
+        // Signal that the page is fully loaded immediately
+        signalPageLoaded();
       }
     }
   };

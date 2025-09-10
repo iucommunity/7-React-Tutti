@@ -6,8 +6,13 @@ import ConfirmationDialog from '../components/base/ConfirmationDialog';
 import Alert from '../components/base/Alert';
 import { supabase } from '../supabaseClient';
 import { motion } from 'framer-motion';
+import { useAuth } from '../contexts/AuthContext';
+import { usePageLoad } from '../hooks/usePageLoad';
+import { requestQueue } from '../utils/requestQueue';
 
 const RestaurantSettings = () => {
+  const { user } = useAuth();
+  const { signalPageLoaded } = usePageLoad();
   const [isEditing, setIsEditing] = useState(false);
   const [isServiceEditing, setIsServiceEditing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -76,17 +81,12 @@ const RestaurantSettings = () => {
     };
   }, []);
 
+  // Load user and restaurant data from AuthContext
   useEffect(() => {
-    const loadUser = async () => {
-      const { data, error } = await supabase.auth.getUser();
-      if (!error && data?.user && isMountedRef.current) {
-        setUserId(data.user.id);
-      } else if (error) {
-        console.error('Error loading user:', error);
-      }
-    };
-    loadUser();
-  }, []);
+    if (user && isMountedRef.current) {
+      setUserId(user.id);
+    }
+  }, [user]);
 
   useEffect(() => {
     if (userId && isMountedRef.current) {
@@ -103,6 +103,14 @@ const RestaurantSettings = () => {
       fetchServiceData();
     }
   }, [userId]);
+
+  // Signal page loaded when data loading is complete
+  useEffect(() => {
+    if (!isLoading && userId) {
+      console.log('RestaurantSettings data loading complete, signaling page loaded immediately');
+      signalPageLoaded();
+    }
+  }, [isLoading, userId, signalPageLoaded]);
 
   const showConfirmation = (title, message, onConfirm) => {
     setDialogConfig({ title, message, onConfirm });
