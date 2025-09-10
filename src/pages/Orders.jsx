@@ -626,47 +626,6 @@ const Orders = () => {
     );
   }
 
-  // Show message if no restaurant data
-  if (!restaurantId && user && !authLoading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
-        <motion.div 
-          className="text-center max-w-md mx-auto p-8 bg-white rounded-lg shadow-lg"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-        >
-          <div className="text-6xl mb-4">🏪</div>
-          <h3 className="text-xl font-semibold text-gray-700 mb-2">No Restaurant Found</h3>
-          <p className="text-gray-500 mb-6">
-            You need to set up your restaurant profile first before viewing orders.
-          </p>
-          <div className="space-y-3">
-            <Button 
-              variant="primary" 
-              onClick={() => window.location.href = '/restaurant-settings'}
-              className="w-full"
-            >
-              Go to Restaurant Settings
-            </Button>
-            <Button 
-              variant="outlineSecondary" 
-              onClick={handleRefresh}
-              className="w-full"
-            >
-              Retry Loading
-            </Button>
-          </div>
-          <div className="mt-4 text-xs text-gray-400">
-            <p>Debug Info:</p>
-            <p>User: {user?.email}</p>
-            <p>Restaurant Data: {restaurantData ? 'Present' : 'Missing'}</p>
-            <p>Restaurant ID: {restaurantId || 'Not found'}</p>
-          </div>
-        </motion.div>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
