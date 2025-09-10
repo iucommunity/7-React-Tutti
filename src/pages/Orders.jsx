@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { supabase } from '../supabaseClient';
 import SettingsCard from '../components/base/SettingsCard';
 import Button from '../components/base/Button';
@@ -48,7 +48,9 @@ import {
   MoreHorizontal,
   Search,
   Download,
-  RefreshCw
+  RefreshCw,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 
 const Orders = () => {
@@ -116,7 +118,7 @@ const Orders = () => {
     });
   }, [user, restaurantData, restaurantId, authLoading]);
 
-  // Load data when restaurant ID is available
+  // Single effect to handle all data loading
   useEffect(() => {
     console.log('Orders useEffect - restaurantId:', restaurantId, 'authLoading:', authLoading, 'user:', user?.email);
     
@@ -145,7 +147,7 @@ const Orders = () => {
     } else {
       console.log('Already fetching data, skipping...');
     }
-  }, [restaurantId, authLoading, user]);
+  }, [restaurantId, authLoading, user, timePeriod]); // Include timePeriod to trigger refetch when it changes
 
   // Update date range when time period changes
   useEffect(() => {
@@ -172,14 +174,6 @@ const Orders = () => {
 
     setDateRange({ start, end });
   }, [timePeriod]);
-
-  // Fetch data when date range changes
-  useEffect(() => {
-    if (restaurantId && !authLoading && user && !isFetching) {
-      console.log('Date range changed, refetching data...');
-      fetchAllData();
-    }
-  }, [restaurantId, dateRange, authLoading, user]);
 
   // Handle click outside dropdown
   useEffect(() => {
@@ -210,7 +204,7 @@ const Orders = () => {
     }
   };
 
-  // Fetch all data
+  // Optimized fetch all data - single query approach
   const fetchAllData = async () => {
     if (isFetching) {
       console.log('Already fetching data, skipping duplicate request');
@@ -222,18 +216,141 @@ const Orders = () => {
       setIsLoading(true);
       console.log('Starting to fetch all data...');
       
-      // Fetch customers first since statistics depends on it
-      await retryWithBackoff(() => fetchCustomers());
+      // Single optimized query to get all orders data with customer info
+      const { data: ordersData, error: ordersError } = await retryWithBackoff(() => 
+        supabase
+          .from('orders')
+          .select(`
+            *,
+            customers!inner (
+              id,
+              customer_name,
+              customer_phone
+            )
+          `)
+          .eq('user_id', user.id)
+          .gte('created_at', dateRange.start.toISOString())
+          .lte('created_at', dateRange.end.toISOString())
+          .order('created_at', { ascending: false })
+      );
+
+      if (ordersError) {
+        console.error('Error fetching orders:', ordersError);
+        throw ordersError;
+      }
+
+      // Fetch customers separately (needed for active customers count)
+      const { data: customersData, error: customersError } = await retryWithBackoff(() =>
+        supabase
+          .from('customers')
+          .select('id')
+          .eq('user_id', user.id)
+      );
+
+      if (customersError) {
+        console.error('Error fetching customers:', customersError);
+        // Don't throw here, just log the error and continue
+      }
+
+      console.log('Orders fetched successfully:', ordersData?.length || 0, 'orders');
+      console.log('Customers fetched successfully:', customersData?.length || 0, 'customers');
+
+      // Process all data from the single orders query
+      if (ordersData) {
+        setAllOrders(ordersData);
+        setRecentOrders(ordersData.slice(0, 5));
+        
+        // Calculate statistics from orders data
+        const completedOrders = ordersData.filter(o => o.status === 'completed');
+        const totalRevenue = completedOrders.reduce((sum, o) => sum + (o.total_amount || 0), 0);
+        const averageOrderValue = completedOrders.length > 0 ? totalRevenue / completedOrders.length : 0;
+        const conversionRate = ordersData.length > 0 ? (completedOrders.length / ordersData.length) * 100 : 0;
+
+        const stats = {
+          totalOrders: ordersData.length,
+          completedOrders: completedOrders.length,
+          failedOrders: ordersData.filter(o => o.status === 'failed').length,
+          pendingOrders: ordersData.filter(o => o.status === 'pending').length,
+          activeCustomers: customersData?.length || 0,
+          totalRevenue,
+          averageOrderValue,
+          conversionRate
+        };
+
+        console.log('Calculated statistics:', stats);
+        setStats(stats);
+
+        // Set order status data for pie chart
+        setOrderStatusData([
+          { name: 'Completed', value: stats.completedOrders, color: '#10B981' },
+          { name: 'Pending', value: stats.pendingOrders, color: '#F59E0B' },
+          { name: 'Failed', value: stats.failedOrders, color: '#EF4444' }
+        ]);
+
+        // Process chart data
+        const groupedData = {};
+        ordersData.forEach(order => {
+          const date = format(new Date(order.created_at), 'MMM dd');
+          if (!groupedData[date]) {
+            groupedData[date] = {
+              date,
+              orders: 0,
+              revenue: 0,
+              completed: 0
+            };
+          }
+          groupedData[date].orders += 1;
+          if (order.status === 'completed') {
+            groupedData[date].revenue += order.total_amount || 0;
+            groupedData[date].completed += 1;
+          }
+        });
+
+        const chartDataArray = Object.values(groupedData);
+        
+        // If no data, create some sample data for demonstration
+        if (chartDataArray.length === 0) {
+          const sampleData = [
+            { date: 'Jan 01', orders: 0, revenue: 0, completed: 0 },
+            { date: 'Jan 02', orders: 0, revenue: 0, completed: 0 },
+            { date: 'Jan 03', orders: 0, revenue: 0, completed: 0 }
+          ];
+          console.log('No chart data found, using sample data:', sampleData);
+          setChartData(sampleData);
+        } else {
+          setChartData(chartDataArray);
+        }
+
+        // Process top items
+        const itemCounts = {};
+        const itemRevenue = {};
+        
+        ordersData.forEach(order => {
+          if (order.order_items && Array.isArray(order.order_items)) {
+            order.order_items.forEach(item => {
+              if (item.name) {
+                itemCounts[item.name] = (itemCounts[item.name] || 0) + 1;
+                itemRevenue[item.name] = (itemRevenue[item.name] || 0) + (item.price || 0);
+              }
+            });
+          }
+        });
+
+        const topItems = Object.entries(itemCounts)
+          .map(([name, count]) => ({ 
+            name, 
+            count, 
+            revenue: itemRevenue[name] || 0,
+            averagePrice: itemRevenue[name] ? (itemRevenue[name] / count).toFixed(2) : 0
+          }))
+          .sort((a, b) => b.count - a.count)
+          .slice(0, 5);
+
+        console.log('Top items processed:', topItems);
+        setTopItems(topItems);
+      }
       
-      // Then fetch everything else in parallel
-      await Promise.all([
-        retryWithBackoff(() => fetchOrders()),
-        retryWithBackoff(() => fetchStatistics()),
-        retryWithBackoff(() => fetchChartData()),
-        retryWithBackoff(() => fetchTopItems())
-      ]);
-      
-      console.log('All data fetched successfully');
+      console.log('All data processed successfully');
     } catch (error) {
       console.error('Error fetching data after retries:', error);
       showAlert('error', 'Error', 'Failed to load data after multiple attempts. Please try refreshing the page.');
@@ -243,218 +360,7 @@ const Orders = () => {
     }
   };
 
-  // Fetch orders data
-  const fetchOrders = async () => {
-    try {
-      console.log('Fetching orders for user:', user.id, 'dateRange:', dateRange);
-      const { data, error } = await supabase
-        .from('orders')
-        .select(`
-          *,
-          customers!inner (
-            id,
-            customer_name,
-            customer_phone
-          )
-        `)
-        .eq('user_id', user.id)
-        .gte('created_at', dateRange.start.toISOString())
-        .lte('created_at', dateRange.end.toISOString())
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.error('Supabase error fetching orders:', error);
-        throw error;
-      }
-      
-      console.log('Orders fetched successfully:', data?.length || 0, 'orders');
-      console.log('Orders data sample:', data?.slice(0, 2));
-      if (data) {
-        setAllOrders(data);
-        setRecentOrders(data.slice(0, 5));
-      }
-    } catch (error) {
-      console.error('Error fetching orders:', error);
-      showAlert('error', 'Error', 'Failed to load orders');
-    }
-  };
-
-  // Fetch customers data
-  const fetchCustomers = async () => {
-    try {
-      console.log('Fetching customers for user:', user.id);
-      const { data, error } = await supabase
-        .from('customers')
-        .select('*')
-        .eq('user_id', user.id);
-
-      if (error) {
-        console.error('Error fetching customers:', error);
-        throw error;
-      }
-      
-      console.log('Customers fetched successfully:', data?.length || 0, 'customers');
-      if (data) {
-        setCustomers(data);
-      }
-    } catch (error) {
-      console.error('Error fetching customers:', error);
-    }
-  };
-
-  // Fetch statistics
-  const fetchStatistics = async () => {
-    try {
-      console.log('Fetching statistics for user:', user.id, 'dateRange:', dateRange);
-      const { data: orders, error } = await supabase
-        .from('orders')
-        .select('status, total_amount, created_at')
-        .eq('user_id', user.id)
-        .gte('created_at', dateRange.start.toISOString())
-        .lte('created_at', dateRange.end.toISOString());
-
-      console.log('Statistics query result - orders:', orders?.length || 0, 'error:', error);
-      if (error) {
-        console.error('Statistics query error:', error);
-        throw error;
-      }
-
-      const completedOrders = orders.filter(o => o.status === 'completed');
-      const totalRevenue = completedOrders.reduce((sum, o) => sum + (o.total_amount || 0), 0);
-      const averageOrderValue = completedOrders.length > 0 ? totalRevenue / completedOrders.length : 0;
-      const conversionRate = orders.length > 0 ? (completedOrders.length / orders.length) * 100 : 0;
-
-      const stats = {
-        totalOrders: orders.length,
-        completedOrders: completedOrders.length,
-        failedOrders: orders.filter(o => o.status === 'failed').length,
-        pendingOrders: orders.filter(o => o.status === 'pending').length,
-        activeCustomers: customers.length,
-        totalRevenue,
-        averageOrderValue,
-        conversionRate
-      };
-
-      console.log('Calculated statistics:', stats);
-      setStats(stats);
-
-      // Set order status data for pie chart
-      setOrderStatusData([
-        { name: 'Completed', value: stats.completedOrders, color: '#10B981' },
-        { name: 'Pending', value: stats.pendingOrders, color: '#F59E0B' },
-        { name: 'Failed', value: stats.failedOrders, color: '#EF4444' }
-      ]);
-    } catch (error) {
-      console.error('Error fetching statistics:', error);
-    }
-  };
-
-  // Fetch chart data
-  const fetchChartData = async () => {
-    try {
-      const { data: orders, error } = await supabase
-        .from('orders')
-        .select('created_at, total_amount, status')
-        .eq('user_id', user.id)
-        .gte('created_at', dateRange.start.toISOString())
-        .lte('created_at', dateRange.end.toISOString())
-        .order('created_at', { ascending: true });
-
-      if (error) throw error;
-
-      console.log('Chart data orders:', orders);
-
-      // Group orders by day
-      const groupedData = {};
-      orders.forEach(order => {
-        const date = format(new Date(order.created_at), 'MMM dd');
-        if (!groupedData[date]) {
-          groupedData[date] = {
-            date,
-            orders: 0,
-            revenue: 0,
-            completed: 0
-          };
-        }
-        groupedData[date].orders += 1;
-        if (order.status === 'completed') {
-          groupedData[date].revenue += order.total_amount || 0;
-          groupedData[date].completed += 1;
-        }
-      });
-
-      console.log('Grouped chart data:', groupedData);
-      const chartDataArray = Object.values(groupedData);
-      console.log('Final chart data array:', chartDataArray);
-      
-      // If no data, create some sample data for demonstration
-      if (chartDataArray.length === 0) {
-        const sampleData = [
-          { date: 'Jan 01', orders: 0, revenue: 0, completed: 0 },
-          { date: 'Jan 02', orders: 0, revenue: 0, completed: 0 },
-          { date: 'Jan 03', orders: 0, revenue: 0, completed: 0 }
-        ];
-        console.log('No chart data found, using sample data:', sampleData);
-        setChartData(sampleData);
-      } else {
-        setChartData(chartDataArray);
-      }
-    } catch (error) {
-      console.error('Error fetching chart data:', error);
-    }
-  };
-
-  // Fetch top items
-  const fetchTopItems = async () => {
-    try {
-      const { data: orders, error } = await supabase
-        .from('orders')
-        .select('order_items')
-        .eq('user_id', user.id)
-        .gte('created_at', dateRange.start.toISOString())
-        .lte('created_at', dateRange.end.toISOString());
-
-      if (error) throw error;
-
-      console.log('Top items orders data:', orders);
-
-      // Count item occurrences and revenue
-      const itemCounts = {};
-      const itemRevenue = {};
-      
-      orders.forEach(order => {
-        if (order.order_items && Array.isArray(order.order_items)) {
-          order.order_items.forEach(item => {
-            if (item.name) {
-              // Count occurrences
-              itemCounts[item.name] = (itemCounts[item.name] || 0) + 1;
-              // Sum revenue
-              itemRevenue[item.name] = (itemRevenue[item.name] || 0) + (item.price || 0);
-            }
-          });
-        }
-      });
-
-      console.log('Item counts:', itemCounts);
-      console.log('Item revenue:', itemRevenue);
-
-      // Convert to array and sort by count
-      const topItems = Object.entries(itemCounts)
-        .map(([name, count]) => ({ 
-          name, 
-          count, 
-          revenue: itemRevenue[name] || 0,
-          averagePrice: itemRevenue[name] ? (itemRevenue[name] / count).toFixed(2) : 0
-        }))
-        .sort((a, b) => b.count - a.count)
-        .slice(0, 5);
-
-      console.log('Top items processed:', topItems);
-      setTopItems(topItems);
-    } catch (error) {
-      console.error('Error fetching top items:', error);
-    }
-  };
+  // Individual fetch functions removed - now using optimized single query approach in fetchAllData
 
   // Alert functions
   const showAlert = (type, title, message) => {
@@ -485,18 +391,20 @@ const Orders = () => {
     setShowAllOrdersSidebar(false);
   };
 
-  // Pagination functions
-  const filteredOrders = allOrders.filter(order => {
-    const matchesSearch = order.customers?.customer_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         order.customers?.customer_phone?.includes(searchTerm);
-    const matchesStatus = statusFilter === 'all' || order.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
+  // Optimized pagination functions with useMemo
+  const filteredOrders = useMemo(() => {
+    return allOrders.filter(order => {
+      const matchesSearch = order.customers?.customer_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                           order.customers?.customer_phone?.includes(searchTerm);
+      const matchesStatus = statusFilter === 'all' || order.status === statusFilter;
+      return matchesSearch && matchesStatus;
+    });
+  }, [allOrders, searchTerm, statusFilter]);
 
-  const totalPages = Math.ceil(filteredOrders.length / ordersPerPage);
-  const startIndex = (currentPage - 1) * ordersPerPage;
-  const endIndex = startIndex + ordersPerPage;
-  const currentOrders = filteredOrders.slice(startIndex, endIndex);
+  const totalPages = useMemo(() => Math.ceil(filteredOrders.length / ordersPerPage), [filteredOrders.length, ordersPerPage]);
+  const startIndex = useMemo(() => (currentPage - 1) * ordersPerPage, [currentPage, ordersPerPage]);
+  const endIndex = useMemo(() => startIndex + ordersPerPage, [startIndex, ordersPerPage]);
+  const currentOrders = useMemo(() => filteredOrders.slice(startIndex, endIndex), [filteredOrders, startIndex, endIndex]);
 
   const goToPage = (page) => {
     setCurrentPage(page);
@@ -616,7 +524,7 @@ const Orders = () => {
   }
 
   // Show message if no restaurant data
-  if (!restaurantId && user) {
+  if (!restaurantId && user && !authLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
         <motion.div 
@@ -630,12 +538,28 @@ const Orders = () => {
           <p className="text-gray-500 mb-6">
             You need to set up your restaurant profile first before viewing orders.
           </p>
-          <Button 
-            variant="primary" 
-            onClick={() => window.location.href = '/restaurant-settings'}
-          >
-            Go to Restaurant Settings
-          </Button>
+          <div className="space-y-3">
+            <Button 
+              variant="primary" 
+              onClick={() => window.location.href = '/restaurant-settings'}
+              className="w-full"
+            >
+              Go to Restaurant Settings
+            </Button>
+            <Button 
+              variant="outlineSecondary" 
+              onClick={handleRefresh}
+              className="w-full"
+            >
+              Retry Loading
+            </Button>
+          </div>
+          <div className="mt-4 text-xs text-gray-400">
+            <p>Debug Info:</p>
+            <p>User: {user?.email}</p>
+            <p>Restaurant Data: {restaurantData ? 'Present' : 'Missing'}</p>
+            <p>Restaurant ID: {restaurantId || 'Not found'}</p>
+          </div>
         </motion.div>
       </div>
     );
