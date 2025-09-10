@@ -81,6 +81,17 @@ const Sidebar = () => {
                 Billing
               </NavLink>
             </li>
+            <li className="mb-2">
+              <NavLink
+                to="/support"
+                className={({ isActive }) =>
+                  `flex items-center p-3 rounded-lg text-base font-medium transition-colors duration-200
+                  ${isActive ? 'bg-accent text-primary' : 'text-textMedium hover:bg-gray-100'}`
+                }
+              >
+                Support
+              </NavLink>
+            </li>
           </ul>
         </nav>
       </div>

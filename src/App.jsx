@@ -5,6 +5,7 @@ import MenuManagement from './pages/MenuManagement.jsx';
 import Orders from './pages/Orders.jsx';
 import Billing from './pages/Billing.jsx';
 import Dashboard from './pages/Dashboard.jsx';
+import Support from './pages/Support.jsx';
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
 import Login from './pages/auth/Login.jsx';
@@ -29,7 +30,7 @@ function AppContent() {
         }
       } else {
         // Only navigate to dashboard if not already on a protected route
-        const protectedRoutes = ['/dashboard', '/restaurant-settings', '/menu-management', '/orders', '/billing'];
+        const protectedRoutes = ['/dashboard', '/restaurant-settings', '/menu-management', '/orders', '/billing', '/support'];
         const currentPath = window.location.pathname;
         if (currentPath === '/' || currentPath === '/login' || currentPath === '/signup') {
           console.log('User authenticated, navigating to dashboard');
@@ -91,6 +92,7 @@ function AppContent() {
               <Route path="/menu-management" element={<MenuManagement />} />
               <Route path="/orders" element={<Orders />} />
               <Route path="/billing" element={<Billing />} />
+              <Route path="/support" element={<Support />} />
             </Routes>
           </main>
         </div>
