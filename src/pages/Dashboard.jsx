@@ -1,18 +1,18 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
-import { Line, Doughnut } from 'react-chartjs-2';
-import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, ArcElement, Tooltip, Legend } from 'chart.js';
+import { Line } from 'react-chartjs-2';
+import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend } from 'chart.js';
 import { supabase } from '../supabaseClient.jsx';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import { useData } from '../contexts/DataContext';
 import { requestQueue } from '../utils/requestQueue';
+import { Eye, XCircle, Phone } from 'lucide-react';
 
 ChartJS.register(
   CategoryScale,
   LinearScale,
   PointElement,
   LineElement,
-  ArcElement,
   Tooltip,
   Legend
 );
@@ -23,14 +23,15 @@ const Dashboard = () => {
   const [userId, setUserId] = useState(null);
   const isMountedRef = useRef(true);
 
-  // Charts state - separate ranges for each chart
+  // Charts state
   const [callsRange, setCallsRange] = useState('7d'); // '1d' | '7d' | '30d'
-  const [outcomesRange, setOutcomesRange] = useState('7d'); // '1d' | '7d' | '30d'
   const [callsSeries, setCallsSeries] = useState([]);
   const [labels, setLabels] = useState([]);
 
-  // Outcomes distribution
-  const [outcomeCounts, setOutcomeCounts] = useState({ completed: 0, failed: 0, pending: 0 });
+  // Recent calls state
+  const [recentCalls, setRecentCalls] = useState([]);
+  const [allCalls, setAllCalls] = useState([]);
+  const [showAllCallsSidebar, setShowAllCallsSidebar] = useState(false);
 
   const createGradient = (ctx, chartArea, colorStart, colorEnd) => {
     const gradient = ctx.createLinearGradient(0, chartArea.bottom, 0, chartArea.top);
@@ -62,43 +63,6 @@ const Dashboard = () => {
     ],
   }), [labels, callsSeries]);
 
-  const outcomesData = useMemo(() => ({
-    labels: ['Completed', 'Failed', 'Pending'],
-    datasets: [
-      {
-        data: [outcomeCounts.completed, outcomeCounts.failed, outcomeCounts.pending],
-        backgroundColor: ['#28a744', '#dc3545', '#ffc107'],
-        borderColor: ['#28a744', '#dc3545', '#ffc107'],
-        borderWidth: 1,
-      },
-    ],
-  }), [outcomeCounts]);
-  
-  const outcomesOptions = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: {
-        position: 'bottom',
-        labels: {
-          color: '#333333',
-          boxWidth: 12,
-          padding: 15,
-          font: {
-            size: 11
-          }
-        },
-      },
-      tooltip: {
-        backgroundColor: '#333333',
-        titleColor: '#ffffff',
-        bodyColor: '#ffffff',
-        borderColor: '#cccccc',
-        borderWidth: 1,
-        cornerRadius: 4,
-      },
-    },
-  };
 
   const chartOptions = {
     responsive: true,
@@ -143,6 +107,64 @@ const Dashboard = () => {
     const minutes = Math.floor((totalSeconds || 0) / 60);
     const seconds = Math.floor((totalSeconds || 0) % 60);
     return `${minutes}m ${seconds}s`;
+  };
+
+  // Sidebar functions
+  const openAllCallsSidebar = () => {
+    setShowAllCallsSidebar(true);
+  };
+
+  const closeAllCallsSidebar = () => {
+    setShowAllCallsSidebar(false);
+  };
+
+  // Utility functions for calls
+  const formatCallDate = (dateString) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  const getRelativeTime = (dateString) => {
+    const now = new Date();
+    const callDate = new Date(dateString);
+    const diffInSeconds = Math.floor((now - callDate) / 1000);
+
+    if (diffInSeconds < 60) {
+      return 'Just now';
+    } else if (diffInSeconds < 3600) {
+      const minutes = Math.floor(diffInSeconds / 60);
+      return `${minutes} minute${minutes > 1 ? 's' : ''} ago`;
+    } else if (diffInSeconds < 86400) {
+      const hours = Math.floor(diffInSeconds / 3600);
+      return `${hours} hour${hours > 1 ? 's' : ''} ago`;
+    } else if (diffInSeconds < 2592000) {
+      const days = Math.floor(diffInSeconds / 86400);
+      return `${days} day${days > 1 ? 's' : ''} ago`;
+    } else if (diffInSeconds < 31536000) {
+      const months = Math.floor(diffInSeconds / 2592000);
+      return `${months} month${months > 1 ? 's' : ''} ago`;
+    } else {
+      const years = Math.floor(diffInSeconds / 31536000);
+      return `${years} year${years > 1 ? 's' : ''} ago`;
+    }
+  };
+
+  const getCallStatusColor = (status) => {
+    switch (status) {
+      case 'completed':
+        return 'text-green-600 bg-green-100 border-green-200';
+      case 'failed':
+        return 'text-red-600 bg-red-100 border-red-200';
+      case 'pending':
+        return 'text-yellow-600 bg-yellow-100 border-yellow-200';
+      default:
+        return 'text-gray-600 bg-gray-100 border-gray-200';
+    }
   };
 
   const getRangeStart = (selectedRange) => {
@@ -245,61 +267,31 @@ const Dashboard = () => {
         const { data: callsData } = await requestQueue.add(() =>
           supabase
             .from('calls')
-            .select('id, created_at')
+            .select('id, created_at, duration, phone, status')
             .eq('user_id', userId)
             .gte('created_at', start)
+            .order('created_at', { ascending: false })
         );
 
         const callsTimestamps = (callsData || []).map(r => r.created_at);
         setLabels(buildLabels(callsRange));
         setCallsSeries(groupTimestampsToSeries(callsTimestamps, callsRange));
+        
+        // Set recent calls (top 5) and all calls
+        setRecentCalls((callsData || []).slice(0, 5));
+        setAllCalls(callsData || []);
       } catch (e) {
         console.error("Error fetching chart data:", e);
         setLabels(buildLabels(callsRange));
         setCallsSeries([]);
+        setRecentCalls([]);
+        setAllCalls([]);
       }
     };
     
     fetchCallsChart();
   }, [userId, callsRange]);
 
-  useEffect(() => {
-    if (!userId) return;
-    
-    const fetchOutcomes = async () => {
-      if (!isMountedRef.current) return;
-      const start = getRangeStart(outcomesRange).toISOString();
-      try {
-        const { data } = await requestQueue.add(() =>
-          supabase
-            .from('orders')
-            .select('status')
-            .eq('user_id', userId)
-            .gte('created_at', start)
-        );
-          
-        const counts = { completed: 0, failed: 0, pending: 0 };
-        
-        for (const row of data || []) {
-          const status = String(row.status || '').toLowerCase();
-          if (status === 'completed' || status === 'success') {
-            counts.completed += 1;
-          } else if (status === 'failed' || status === 'failure' || status === 'error') {
-            counts.failed += 1;
-          } else {
-            counts.pending += 1;
-          }
-        }
-        
-        setOutcomeCounts(counts);
-      } catch (e) {
-        console.error("Error fetching outcomes data:", e);
-        setOutcomeCounts({ completed: 0, failed: 0, pending: 0 });
-      }
-    };
-    
-    fetchOutcomes();
-  }, [userId, outcomesRange]);
 
   if (isLoading.dashboard) {
     return (
@@ -407,33 +399,145 @@ const Dashboard = () => {
         
         <div className="bg-cardBg p-6 rounded-2xl shadow-soft animate-slideInRight">
           <div className="flex justify-between items-center mb-4">
-            <h3 className="text-xl font-bold text-textDark">Outcomes Distribution ({outcomesRange})</h3>
-            <div className="flex space-x-2">
-              <button 
-                onClick={() => setOutcomesRange('1d')} 
-                className={`px-4 py-2 text-sm rounded-lg ${outcomesRange === '1d' ? 'bg-primary text-white' : 'bg-gray-200 text-textMedium hover:bg-gray-300'}`}
-              >
-                1d
-              </button>
-              <button 
-                onClick={() => setOutcomesRange('7d')} 
-                className={`px-4 py-2 text-sm rounded-lg ${outcomesRange === '7d' ? 'bg-primary text-white' : 'bg-gray-200 text-textMedium hover:bg-gray-300'}`}
-              >
-                7d
-              </button>
-              <button 
-                onClick={() => setOutcomesRange('30d')} 
-                className={`px-4 py-2 text-sm rounded-lg ${outcomesRange === '30d' ? 'bg-primary text-white' : 'bg-gray-200 text-textMedium hover:bg-gray-300'}`}
-              >
-                30d
-              </button>
+            <h3 className="text-xl font-bold text-textDark">Recent Calls</h3>
+            <button 
+              onClick={openAllCallsSidebar}
+              className="flex items-center space-x-2 px-4 py-2 text-sm rounded-lg bg-primary text-white hover:bg-primary/90 transition-colors"
+            >
+              <Eye className="h-4 w-4" />
+              <span>View All ({allCalls.length})</span>
+            </button>
+          </div>
+          
+          {recentCalls.length === 0 ? (
+            <div className="text-center py-8">
+              <Phone className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+              <p className="text-gray-500">No calls found for the selected period</p>
             </div>
-          </div>
-          <div className="h-64 flex items-center justify-center">
-            <Doughnut data={outcomesData} options={outcomesOptions}/>
-          </div>
+          ) : (
+            <div className="space-y-4">
+              {recentCalls.map((call) => (
+                <motion.div 
+                  key={call.id} 
+                  className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border hover:shadow-md transition-shadow duration-200"
+                  whileHover={{ scale: 1.02 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between mb-2">
+                      <h4 className="font-semibold text-gray-900">
+                        {call.phone || 'Unknown Number'}
+                      </h4>
+                      <span className={`px-3 py-1 rounded-full text-xs font-medium border ${getCallStatusColor(call.status)}`}>
+                        {call.status || 'unknown'}
+                      </span>
+                    </div>
+                    <p className="text-sm text-gray-600 mb-1">
+                      Duration: {formatSecondsAsMinutes(call.duration)}
+                    </p>
+                    <p className="text-xs text-gray-500">
+                      {getRelativeTime(call.created_at)}
+                    </p>
+                  </div>
+                  <div className="text-right ml-4">
+                    <p className="font-bold text-gray-900 text-lg">📞</p>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
+
+      {/* All Calls Sidebar */}
+      <AnimatePresence>
+        {showAllCallsSidebar && (
+          <>
+            {/* Backdrop */}
+            <motion.div 
+              className="fixed inset-0 bg-black bg-opacity-50 z-40"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={closeAllCallsSidebar}
+            />
+            
+            {/* Sidebar */}
+            <motion.div 
+              className="fixed right-0 top-0 h-full w-full max-w-4xl bg-white shadow-2xl z-50"
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+            >
+              {/* Header */}
+              <div className="flex items-center justify-between p-6 border-b border-gray-200 bg-gray-50">
+                <div className="flex items-center">
+                  <h2 className="text-2xl font-bold text-gray-900">All Calls</h2>
+                  <span className="ml-3 px-3 py-1 bg-primary text-white rounded-full text-sm font-medium">
+                    {allCalls.length} calls
+                  </span>
+                </div>
+                <button
+                  onClick={closeAllCallsSidebar}
+                  className="p-2 hover:bg-gray-200 rounded-lg transition-colors"
+                >
+                  <XCircle className="h-6 w-6 text-gray-500" />
+                </button>
+              </div>
+
+              {/* Calls List */}
+              <div className="flex-1 overflow-y-auto p-6">
+                {allCalls.length === 0 ? (
+                  <div className="text-center py-12">
+                    <Phone className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">No calls found</h3>
+                    <p className="text-gray-500">No calls have been recorded for the selected period</p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {allCalls.map((call) => (
+                      <motion.div 
+                        key={call.id} 
+                        className="p-6 bg-gray-50 rounded-lg border hover:shadow-md transition-shadow duration-200"
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.3 }}
+                      >
+                        <div className="flex items-center justify-between mb-4">
+                          <h3 className="text-lg font-semibold text-gray-900">
+                            {call.phone || 'Unknown Number'}
+                          </h3>
+                          <span className={`px-3 py-1 rounded-full text-sm font-medium border ${getCallStatusColor(call.status)}`}>
+                            {call.status || 'unknown'}
+                          </span>
+                        </div>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div>
+                            <p className="text-sm text-gray-600 mb-1">
+                              <strong>Duration:</strong> {formatSecondsAsMinutes(call.duration)}
+                            </p>
+                            <p className="text-sm text-gray-600">
+                              <strong>Status:</strong> {call.status || 'unknown'}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-sm text-gray-600 mb-1">
+                              <strong>Time:</strong> {getRelativeTime(call.created_at)}
+                            </p>
+                            <div className="text-2xl">📞</div>
+                          </div>
+                        </div>
+                      </motion.div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
