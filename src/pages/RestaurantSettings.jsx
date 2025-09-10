@@ -7,12 +7,10 @@ import Alert from '../components/base/Alert';
 import { supabase } from '../supabaseClient';
 import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
-import { usePageLoad } from '../hooks/usePageLoad';
 import { requestQueue } from '../utils/requestQueue';
 
 const RestaurantSettings = () => {
   const { user } = useAuth();
-  const { signalPageLoaded } = usePageLoad();
   const [isEditing, setIsEditing] = useState(false);
   const [isServiceEditing, setIsServiceEditing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -103,14 +101,6 @@ const RestaurantSettings = () => {
       fetchServiceData();
     }
   }, [userId]);
-
-  // Signal page loaded when data loading is complete
-  useEffect(() => {
-    if (!isLoading && userId) {
-      console.log('RestaurantSettings data loading complete, signaling page loaded immediately');
-      signalPageLoaded();
-    }
-  }, [isLoading, userId, signalPageLoaded]);
 
   const showConfirmation = (title, message, onConfirm) => {
     setDialogConfig({ title, message, onConfirm });

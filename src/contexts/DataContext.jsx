@@ -42,22 +42,6 @@ export const DataProvider = ({ children }) => {
     billing: false
   });
 
-  // Navigation state - tracks which page is being navigated to
-  const [navigationState, setNavigationState] = useState({
-    isNavigating: false,
-    targetRoute: null,
-    startTime: null
-  });
-
-  // Track which pages have completed loading
-  const [pageLoadStates, setPageLoadStates] = useState({
-    dashboard: false,
-    orders: false,
-    menu: false,
-    settings: false,
-    billing: false
-  });
-
   // Cache timestamps to prevent refetching
   const lastFetchTime = useRef({
     dashboard: 0,
@@ -67,9 +51,8 @@ export const DataProvider = ({ children }) => {
     billing: 0
   });
 
-  // Global loading state - true if any page is loading OR navigation is in progress
+  // Global loading state - true if any page is loading
   const isAnyPageLoading = isLoading.dashboard || isLoading.orders || isLoading.menu || isLoading.settings || isLoading.billing;
-  const isNavigationInProgress = navigationState.isNavigating;
 
   const CACHE_DURATION = 30000; // 30 seconds cache
 
@@ -251,72 +234,6 @@ export const DataProvider = ({ children }) => {
     }
   }, [ordersData, isLoading.orders]);
 
-  // Navigation control functions
-  const startNavigation = useCallback((targetRoute) => {
-    console.log(`Starting navigation to ${targetRoute}`);
-    
-    // Reset all page load states
-    setPageLoadStates({
-      dashboard: false,
-      orders: false,
-      menu: false,
-      settings: false,
-      billing: false
-    });
-    
-    setNavigationState({
-      isNavigating: true,
-      targetRoute,
-      startTime: Date.now()
-    });
-
-    // Fallback: Force enable buttons after 10 seconds to prevent permanent blocking
-    setTimeout(() => {
-      console.log(`Fallback: Force enabling buttons after 10 seconds for ${targetRoute}`);
-      setNavigationState({
-        isNavigating: false,
-        targetRoute: null,
-        startTime: null
-      });
-    }, 10000);
-  }, []);
-
-  const completeNavigation = useCallback((route) => {
-    const targetRoute = route || navigationState.targetRoute;
-    console.log(`Navigation completed to ${targetRoute}, current navigation state:`, navigationState);
-    
-    // Mark the specific page as loaded
-    if (targetRoute) {
-      // Map routes to page keys
-      let pageKey = 'dashboard'; // default
-      if (targetRoute === '/dashboard' || targetRoute === '/') {
-        pageKey = 'dashboard';
-      } else if (targetRoute === '/orders') {
-        pageKey = 'orders';
-      } else if (targetRoute === '/menu-management') {
-        pageKey = 'menu';
-      } else if (targetRoute === '/restaurant-settings') {
-        pageKey = 'settings';
-      } else if (targetRoute === '/billing') {
-        pageKey = 'billing';
-      }
-      
-      console.log(`Marking page ${pageKey} as loaded`);
-      setPageLoadStates(prev => ({
-        ...prev,
-        [pageKey]: true
-      }));
-    }
-    
-    // Always clear navigation state when a page signals completion
-    console.log('Clearing navigation state - enabling all buttons');
-    setNavigationState({
-      isNavigating: false,
-      targetRoute: null,
-      startTime: null
-    });
-  }, [navigationState]);
-
   // Clear cache
   const clearCache = useCallback(() => {
     lastFetchTime.current = {
@@ -331,13 +248,8 @@ export const DataProvider = ({ children }) => {
     ordersData,
     isLoading,
     isAnyPageLoading,
-    isNavigationInProgress,
-    navigationState,
-    pageLoadStates,
     fetchDashboardData,
     fetchOrdersData,
-    startNavigation,
-    completeNavigation,
     clearCache
   };
 

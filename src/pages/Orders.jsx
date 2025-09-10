@@ -5,7 +5,6 @@ import Button from '../components/base/Button';
 import Alert from '../components/base/Alert';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
-import { usePageLoad } from '../hooks/usePageLoad';
 import { requestQueue } from '../utils/requestQueue';
 import { 
   LineChart, 
@@ -58,7 +57,6 @@ import {
 const Orders = () => {
   // Use AuthContext for consistent authentication
   const { user, restaurantData, loading: authLoading, fetchRestaurantDataForUser } = useAuth();
-  const { signalPageLoaded } = usePageLoad();
   const [isLoading, setIsLoading] = useState(true);
   const [isFetching, setIsFetching] = useState(false);
   
@@ -183,15 +181,6 @@ const Orders = () => {
       console.log('Date range unchanged, skipping fetch');
     }
   }, [restaurantId, authLoading, user, dateRange]); // Include dateRange to trigger refetch when time period changes
-
-  // Ensure data is fetched when Orders page is first navigated to
-  useEffect(() => {
-    if (user && restaurantId && !authLoading && !isFetching && !isLoading) {
-      console.log('Orders page mounted - ensuring data is fetched for today');
-      // Force fetch data for today's orders
-      fetchAllData();
-    }
-  }, [user, restaurantId, authLoading]); // Only run when these dependencies change
 
   // Update date range when time period changes
   useEffect(() => {
@@ -499,8 +488,6 @@ const Orders = () => {
       if (isMountedRef.current) {
         setIsLoading(false);
         setIsFetching(false);
-        // Signal that the page is fully loaded immediately
-        signalPageLoaded();
       }
     }
   };

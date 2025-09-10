@@ -5,7 +5,6 @@ import { supabase } from '../supabaseClient.jsx';
 import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import { useData } from '../contexts/DataContext';
-import { usePageLoad } from '../hooks/usePageLoad';
 import { requestQueue } from '../utils/requestQueue';
 
 ChartJS.register(
@@ -21,7 +20,6 @@ ChartJS.register(
 const Dashboard = () => {
   const { user } = useAuth();
   const { dashboardData, isLoading, fetchDashboardData } = useData();
-  const { signalPageLoaded } = usePageLoad();
   const [userId, setUserId] = useState(null);
   const isMountedRef = useRef(true);
 
@@ -255,21 +253,6 @@ const Dashboard = () => {
     }
   }, [userId, fetchDashboardData]);
 
-  // Track if charts are loaded
-  const [chartsLoaded, setChartsLoaded] = useState({
-    callsChart: false,
-    outcomesChart: false
-  });
-
-  // Signal page loaded when all data is loaded and component has rendered
-  useEffect(() => {
-    const allChartsLoaded = chartsLoaded.callsChart && chartsLoaded.outcomesChart;
-    if (allChartsLoaded && !isLoading.dashboard && userId) {
-      console.log('Dashboard fully loaded - data and charts ready, signaling completion immediately');
-      signalPageLoaded();
-    }
-  }, [chartsLoaded, isLoading.dashboard, userId, signalPageLoaded]);
-
   useEffect(() => {
     if (!userId) return;
     
@@ -299,13 +282,11 @@ const Dashboard = () => {
         setLabels(buildLabels(callsRange));
         setCallsSeries(groupTimestampsToSeries(callsTimestamps, callsRange));
         setOrdersSeries(groupTimestampsToSeries(ordersTimestamps, callsRange));
-        setChartsLoaded(prev => ({ ...prev, callsChart: true }));
       } catch (e) {
         console.error("Error fetching chart data:", e);
         setLabels(buildLabels(callsRange));
         setCallsSeries([]);
         setOrdersSeries([]);
-        setChartsLoaded(prev => ({ ...prev, callsChart: true })); // Still mark as loaded even on error
       }
     };
     
@@ -341,11 +322,9 @@ const Dashboard = () => {
         }
         
         setOutcomeCounts(counts);
-        setChartsLoaded(prev => ({ ...prev, outcomesChart: true }));
       } catch (e) {
         console.error("Error fetching outcomes data:", e);
         setOutcomeCounts({ completed: 0, failed: 0, pending: 0 });
-        setChartsLoaded(prev => ({ ...prev, outcomesChart: true })); // Still mark as loaded even on error
       }
     };
     
@@ -369,21 +348,9 @@ const Dashboard = () => {
     );
   }
 
-  // Check if page is fully loaded
-  const allChartsLoaded = chartsLoaded.callsChart && chartsLoaded.outcomesChart;
-  const isPageFullyLoaded = !isLoading.dashboard && allChartsLoaded && userId;
-
   return (
     <div className="animate-fadeInUp m-6 p-6 rounded-2xl shadow-medium">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-3xl lg:text-4xl font-extrabold text-textDark">Overview</h2>
-        {!isPageFullyLoaded && (
-          <div className="flex items-center text-textMedium">
-            <div className="animate-spin rounded-full h-4 w-4 border-2 border-primary border-t-transparent mr-2"></div>
-            <span className="text-sm">Loading...</span>
-          </div>
-        )}
-      </div>
+      <h2 className="text-3xl lg:text-4xl font-extrabold mb-6 text-textDark">Overview</h2>
 
       {/* Metric Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
