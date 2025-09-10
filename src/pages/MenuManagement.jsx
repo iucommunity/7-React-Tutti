@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import SettingsCard from '../components/base/SettingsCard';
 import InputField from '../components/base/InputField';
 import Button from '../components/base/Button';
@@ -11,6 +11,8 @@ const MenuManagement = () => {
   const [userId, setUserId] = useState(null);
   const [restaurantId, setRestaurantId] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const isMountedRef = useRef(true);
+  const lastFetchTimeRef = useRef(0);
 
   // Categories state
   const [categories, setCategories] = useState([]);
@@ -53,13 +55,25 @@ const MenuManagement = () => {
     message: ''
   });
 
+  // Initialize component state
+  useEffect(() => {
+    console.log('MenuManagement component mounting, initializing...');
+    isMountedRef.current = true;
+    lastFetchTimeRef.current = 0;
+    
+    return () => {
+      console.log('MenuManagement component unmounting, cleaning up...');
+      isMountedRef.current = false;
+    };
+  }, []);
+
   // Load user and restaurant data
   useEffect(() => {
     const loadUser = async () => {
       const { data, error } = await supabase.auth.getUser();
-      if (!error && data?.user) {
+      if (!error && data?.user && isMountedRef.current) {
         setUserId(data.user.id);
-      } else {
+      } else if (error) {
         console.error('Error loading user:', error);
       }
     };
@@ -67,13 +81,21 @@ const MenuManagement = () => {
   }, []);
 
   useEffect(() => {
-    if (userId) {
+    if (userId && isMountedRef.current) {
       fetchRestaurantId();
     }
   }, [userId]);
 
   useEffect(() => {
-    if (restaurantId) {
+    if (restaurantId && isMountedRef.current) {
+      // Prevent too frequent fetches (minimum 1000ms between fetches)
+      const now = Date.now();
+      if (now - lastFetchTimeRef.current < 1000) {
+        console.log('Too frequent fetch requests, skipping...');
+        return;
+      }
+      lastFetchTimeRef.current = now;
+      
       fetchCategories();
       fetchAllMenuItems();
     }

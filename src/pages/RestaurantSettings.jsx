@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import SettingsCard from '../components/base/SettingsCard';
 import InputField from '../components/base/InputField';
 import Button from '../components/base/Button';
@@ -12,6 +12,8 @@ const RestaurantSettings = () => {
   const [isServiceEditing, setIsServiceEditing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [userId, setUserId] = useState(null);
+  const isMountedRef = useRef(true);
+  const lastFetchTimeRef = useRef(0);
 
   // Confirmation dialog state
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
@@ -62,12 +64,24 @@ const RestaurantSettings = () => {
     { key: 'sunday', label: 'Sunday' }
   ];
 
+  // Initialize component state
+  useEffect(() => {
+    console.log('RestaurantSettings component mounting, initializing...');
+    isMountedRef.current = true;
+    lastFetchTimeRef.current = 0;
+    
+    return () => {
+      console.log('RestaurantSettings component unmounting, cleaning up...');
+      isMountedRef.current = false;
+    };
+  }, []);
+
   useEffect(() => {
     const loadUser = async () => {
       const { data, error } = await supabase.auth.getUser();
-      if (!error && data?.user) {
+      if (!error && data?.user && isMountedRef.current) {
         setUserId(data.user.id);
-      } else {
+      } else if (error) {
         console.error('Error loading user:', error);
       }
     };
@@ -75,11 +89,19 @@ const RestaurantSettings = () => {
   }, []);
 
   useEffect(() => {
-    if (userId) {
+    if (userId && isMountedRef.current) {
+      // Prevent too frequent fetches (minimum 1000ms between fetches)
+      const now = Date.now();
+      if (now - lastFetchTimeRef.current < 1000) {
+        console.log('Too frequent fetch requests, skipping...');
+        return;
+      }
+      lastFetchTimeRef.current = now;
+      
       fetchRestaurantData();
       fetchLocationsData();
+      fetchServiceData();
     }
-    fetchServiceData();
   }, [userId]);
 
   const showConfirmation = (title, message, onConfirm) => {
@@ -102,7 +124,7 @@ const RestaurantSettings = () => {
 
   const fetchRestaurantData = async () => {
     try {
-      if (!userId) return;
+      if (!userId || !isMountedRef.current) return;
 
       const { data, error } = await supabase
         .from('restaurants')
@@ -115,7 +137,7 @@ const RestaurantSettings = () => {
         throw error;
       }
 
-      if (data) {
+      if (data && isMountedRef.current) {
         const formatted = {
           restaurant_name: data.restaurant_name || '',
           contact_email: data.email || '',
@@ -132,7 +154,7 @@ const RestaurantSettings = () => {
 
   const fetchLocationsData = async () => {
     try {
-      if (!userId) return;
+      if (!userId || !isMountedRef.current) return;
 
       // First get the restaurant for this user
       const { data: restaurantData, error: restaurantError } = await supabase
@@ -161,7 +183,7 @@ const RestaurantSettings = () => {
         throw error;
       }
 
-      if (data) {
+      if (data && isMountedRef.current) {
         setLocationsData(data);
         setOriginalLocationsData(data);
       }
@@ -172,6 +194,8 @@ const RestaurantSettings = () => {
 
   const fetchServiceData = async () => {
     try {
+      if (!isMountedRef.current) return;
+      
       const { data, error } = await supabase
         .from('service_settings')
         .select('*')
@@ -179,7 +203,7 @@ const RestaurantSettings = () => {
 
       if (error) throw error;
 
-      if (data) {
+      if (data && isMountedRef.current) {
         const formatted = {
           prepare_time: data.prepare_time || '15',
           timezone: data.timezone || 'PST (UTC-8)',
@@ -195,10 +219,14 @@ const RestaurantSettings = () => {
         });
         setDaySelection(initialDaySelection);
       }
-      setIsLoading(false);
+      if (isMountedRef.current) {
+        setIsLoading(false);
+      }
     } catch (error) {
       console.error('Error fetching service data:', error);
-      setIsLoading(false);
+      if (isMountedRef.current) {
+        setIsLoading(false);
+      }
     }
   };
 

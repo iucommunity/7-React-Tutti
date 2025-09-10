@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import SettingsCard from '../components/base/SettingsCard';
 import InputField from '../components/base/InputField';
 import Button from '../components/base/Button';
@@ -18,6 +18,7 @@ import {
 
 const Billing = () => {
   const [isLoading, setIsLoading] = useState(true);
+  const isMountedRef = useRef(true);
   const [showPaymentDialog, setShowPaymentDialog] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState('card');
@@ -32,10 +33,23 @@ const Billing = () => {
     email: ''
   });
 
+  // Initialize component state
+  useEffect(() => {
+    console.log('Billing component mounting, initializing...');
+    isMountedRef.current = true;
+    
+    return () => {
+      console.log('Billing component unmounting, cleaning up...');
+      isMountedRef.current = false;
+    };
+  }, []);
+
   useEffect(() => {
     // Simulate loading billing data
     const timer = setTimeout(() => {
-      setIsLoading(false);
+      if (isMountedRef.current) {
+        setIsLoading(false);
+      }
     }, 1000);
     return () => clearTimeout(timer);
   }, []);
