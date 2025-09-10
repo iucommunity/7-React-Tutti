@@ -519,13 +519,10 @@ const Dashboard = () => {
                               <strong>Duration:</strong> {formatSecondsAsMinutes(call.duration)}
                             </p>
                             <p className="text-sm text-gray-600">
-                              <strong>Status:</strong> {call.status || 'unknown'}
+                              <strong>Time:</strong> {getRelativeTime(call.created_at)}
                             </p>
                           </div>
                           <div className="text-right">
-                            <p className="text-sm text-gray-600 mb-1">
-                              <strong>Time:</strong> {getRelativeTime(call.created_at)}
-                            </p>
                             <div className="text-2xl">📞</div>
                           </div>
                         </div>
