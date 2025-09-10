@@ -159,15 +159,14 @@ const Orders = () => {
       previousDateRangeRef.current.start.getTime() !== dateRange.start.getTime() ||
       previousDateRangeRef.current.end.getTime() !== dateRange.end.getTime();
     
-    if (dateRangeChanged) {
-      console.log('Date range changed, updating ref and fetching data');
-      previousDateRangeRef.current = { start: dateRange.start, end: dateRange.end };
-    }
-    
     // All conditions met, fetch data (but only if not already fetching and dateRange changed)
     // Also fetch on initial load when previousDateRangeRef is null
     if (!isFetching && (dateRangeChanged || !previousDateRangeRef.current) && isMountedRef.current) {
       console.log('All conditions met, fetching data for restaurant:', restaurantId, 'dateRange:', dateRange);
+      console.log('dateRangeChanged:', dateRangeChanged, 'previousDateRangeRef.current:', previousDateRangeRef.current);
+      
+      // Update the ref before fetching to prevent duplicate fetches
+      previousDateRangeRef.current = { start: dateRange.start, end: dateRange.end };
       
       // Use direct fetch for better stability
       fetchAllData();
@@ -176,7 +175,8 @@ const Orders = () => {
     } else if (!isMountedRef.current) {
       console.log('Component unmounted, skipping fetch');
     } else {
-      console.log('Date range unchanged, skipping fetch');
+      console.log('Date range unchanged, skipping fetch - dateRangeChanged:', dateRangeChanged, 'previousDateRangeRef.current:', previousDateRangeRef.current);
+      console.log('isFetching:', isFetching, 'isMountedRef.current:', isMountedRef.current);
     }
   }, [restaurantId, authLoading, user, dateRange]); // Include dateRange to trigger refetch when time period changes
 
@@ -215,19 +215,6 @@ const Orders = () => {
     }
   }, [user, restaurantData, authLoading, fetchRestaurantDataForUser]);
 
-  // Ensure initial data fetch for default "Month" tab
-  useEffect(() => {
-    // Only run this effect once when component mounts and we have all required data
-    if (user && restaurantId && !authLoading && dateRange && !isFetching && isMountedRef.current) {
-      console.log('Initial data fetch for default Month tab - restaurantId:', restaurantId, 'dateRange:', dateRange);
-      
-      // Check if we haven't fetched data yet (previousDateRangeRef is null)
-      if (!previousDateRangeRef.current) {
-        console.log('No previous data fetch, triggering initial fetch for Month tab');
-        fetchAllData();
-      }
-    }
-  }, [user, restaurantId, authLoading]); // Only depend on auth-related changes
 
   // Handle click outside dropdown
   useEffect(() => {
@@ -248,6 +235,11 @@ const Orders = () => {
     console.log('Orders component mounting, initializing...');
     isMountedRef.current = true;
     lastFetchTimeRef.current = 0;
+    previousDateRangeRef.current = null; // Reset the date range ref to ensure initial fetch
+    
+    // Reset any ongoing fetch state
+    setIsFetching(false);
+    setIsLoading(true);
     
     return () => {
       console.log('Orders component unmounting, cleaning up...');
