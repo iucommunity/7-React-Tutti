@@ -172,12 +172,25 @@ const RestaurantSettings = () => {
         setRestaurantData(formatted);
         setOriginalRestaurantData(formatted);
 
+        // Convert open_time from JSONB array format to internal format
+        let openTimeFormatted = {};
+        if (data.open_time && Array.isArray(data.open_time)) {
+          // Convert from JSONB array format to internal format
+          openTimeFormatted = convertFromJsonbFormat(data.open_time);
+        } else if (data.open_time && typeof data.open_time === 'object') {
+          // Fallback for old format
+          openTimeFormatted = data.open_time;
+        } else if (data.serving_hours) {
+          // Fallback for even older format
+          openTimeFormatted = data.serving_hours;
+        }
+
         // Set service data from restaurants table (with fallbacks for missing fields)
         const serviceFormatted = {
           prep_time: data.prep_time || data.prepare_time || '15',
           timezone: data.timezone || 'PST (UTC-8)',
           tax: data.tax || data.tax_rate || '8.5',
-          open_time: data.open_time || data.serving_hours || {}
+          open_time: openTimeFormatted
         };
         setServiceData(serviceFormatted);
         setOriginalServiceData(serviceFormatted);
@@ -185,7 +198,7 @@ const RestaurantSettings = () => {
         // Initialize day selection based on open_time
         const initialDaySelection = {};
         daysOfWeek.forEach(day => {
-          initialDaySelection[day.key] = !!(data.open_time && data.open_time[day.key]);
+          initialDaySelection[day.key] = !!(openTimeFormatted[day.key]);
         });
         setDaySelection(initialDaySelection);
       }
@@ -295,13 +308,16 @@ const RestaurantSettings = () => {
     try {
       if (!userId) return;
 
+      // Convert open_time to the required JSONB format
+      const openTimeArray = convertToJsonbFormat(serviceData.open_time);
+
       const { error } = await supabase
         .from('restaurants')
         .update({
           prep_time: serviceData.prep_time,
           timezone: serviceData.timezone,
           tax: serviceData.tax,
-          open_time: serviceData.open_time
+          open_time: openTimeArray
         })
         .eq('user_id', userId);
 
@@ -517,6 +533,71 @@ const RestaurantSettings = () => {
     const period = hourInt >= 12 ? 'PM' : 'AM';
     const displayHour = hourInt % 12 || 12;
     return `${displayHour}:${minutes} ${period}`;
+  };
+
+  // Helper function to convert internal format to JSONB array format
+  // Output format: [{ Date: "Monday", From: "9:00 AM", To: "5:00 PM" }, ...]
+  const convertToJsonbFormat = (openTimeData) => {
+    const openTimeArray = [];
+    daysOfWeek.forEach(day => {
+      if (openTimeData[day.key]) {
+        openTimeArray.push({
+          Date: day.label,
+          From: convertTo12Hour(openTimeData[day.key].open) || '12:00 AM',
+          To: convertTo12Hour(openTimeData[day.key].close) || '11:59 PM'
+        });
+      }
+    });
+    return openTimeArray;
+  };
+
+  // Helper function to convert JSONB array format to internal format
+  const convertFromJsonbFormat = (jsonbArray) => {
+    const openTimeFormatted = {};
+    if (jsonbArray && Array.isArray(jsonbArray)) {
+      jsonbArray.forEach(dayData => {
+        const dayKey = dayData.Date.toLowerCase();
+        openTimeFormatted[dayKey] = {
+          open: convertTo24Hour(dayData.From) || '00:00',
+          close: convertTo24Hour(dayData.To) || '23:59'
+        };
+      });
+    }
+    return openTimeFormatted;
+  };
+
+  // Helper function to convert 12-hour format to 24-hour format
+  const convertTo24Hour = (time12h) => {
+    if (!time12h) return '00:00';
+    
+    // If already in 24-hour format, return as is
+    if (!time12h.includes('AM') && !time12h.includes('PM')) {
+      return time12h;
+    }
+    
+    const [time, period] = time12h.split(' ');
+    const [hours, minutes] = time.split(':');
+    let hour24 = parseInt(hours, 10);
+    
+    if (period === 'AM' && hour24 === 12) {
+      hour24 = 0;
+    } else if (period === 'PM' && hour24 !== 12) {
+      hour24 += 12;
+    }
+    
+    return `${hour24.toString().padStart(2, '0')}:${minutes}`;
+  };
+
+  // Helper function to convert 24-hour format to 12-hour format
+  const convertTo12Hour = (time24h) => {
+    if (!time24h) return '12:00 AM';
+    
+    const [hours, minutes] = time24h.split(':');
+    const hour24 = parseInt(hours, 10);
+    const hour12 = hour24 === 0 ? 12 : hour24 > 12 ? hour24 - 12 : hour24;
+    const period = hour24 >= 12 ? 'PM' : 'AM';
+    
+    return `${hour12}:${minutes} ${period}`;
   };
 
   if (isLoading) {
