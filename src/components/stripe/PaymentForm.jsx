@@ -10,6 +10,7 @@ import {
   X
 } from 'lucide-react';
 import { formatAmount } from '../../config/stripe';
+import { supabase } from '../../supabaseClient';
 
 const CARD_ELEMENT_OPTIONS = {
   style: {
@@ -72,15 +73,22 @@ const PaymentForm = ({
 
       // Call Supabase Cloud Edge Function to process payment
       const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-      const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
       console.log('Calling Supabase Edge Function:', `${supabaseUrl}/functions/v1/process-payment`);
+
+      // Get the current user's JWT token for authentication
+      const { data: { session } } = await supabase.auth.getSession();
+      const userToken = session?.access_token;
+
+      if (!userToken) {
+        throw new Error('User not authenticated. Please log in first.');
+      }
 
       const response = await fetch(`${supabaseUrl}/functions/v1/process-payment`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${supabaseKey}`,
+          'Authorization': `Bearer ${userToken}`, // Use user's JWT token
         },
         body: JSON.stringify({
           paymentMethodId: paymentMethod.id,
@@ -253,4 +261,3 @@ const PaymentForm = ({
 };
 
 export default PaymentForm;
-

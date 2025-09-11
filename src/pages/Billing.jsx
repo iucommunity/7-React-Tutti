@@ -17,6 +17,8 @@ import StripeProvider from '../components/stripe/StripeProvider';
 import PaymentForm from '../components/stripe/PaymentForm';
 import { SUBSCRIPTION_PLANS, formatAmount } from '../config/stripe';
 import { useSubscription } from '../hooks/useSubscription';
+import { useAuth } from '../contexts/AuthContext';
+import { supabase } from '../supabaseClient';
 
 const Billing = () => {
   const [isLoading, setIsLoading] = useState(true);
@@ -29,7 +31,8 @@ const Billing = () => {
   const [clientSecret, setClientSecret] = useState(null);
   const [paymentIntentId, setPaymentIntentId] = useState(null);
   
-  // Use subscription hook
+  // Use auth and subscription hooks
+  const { user } = useAuth();
   const { 
     subscription, 
     isLoading: subscriptionLoading, 
@@ -65,14 +68,30 @@ const Billing = () => {
   // Test function to debug edge function connection
   const testEdgeFunctionConnection = async () => {
     const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-    const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
     
     console.log('🧪 Testing edge function connection...');
     console.log('URL:', supabaseUrl);
-    console.log('Key present:', !!supabaseKey);
+    console.log('User from context:', user?.email);
     
-    if (!supabaseUrl || !supabaseKey) {
-      console.error('❌ Missing environment variables');
+    if (!supabaseUrl) {
+      console.error('❌ Missing Supabase URL');
+      return;
+    }
+    
+    if (!user) {
+      console.error('❌ User not authenticated. Please log in first.');
+      return;
+    }
+    
+    // Get the current user's JWT token for authentication
+    const { data: { session } } = await supabase.auth.getSession();
+    const userToken = session?.access_token;
+    
+    console.log('User authenticated:', !!userToken);
+    console.log('User email:', session?.user?.email);
+    
+    if (!userToken) {
+      console.error('❌ User not authenticated. Please log in first.');
       return;
     }
     
@@ -81,7 +100,7 @@ const Billing = () => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${supabaseKey}`,
+          'Authorization': `Bearer ${userToken}`, // Use user's JWT token
         },
         body: JSON.stringify({
           planId: 'test',
@@ -110,16 +129,27 @@ const Billing = () => {
       console.log('Creating payment intent for plan:', plan.name);
       
       const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-      const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
       
       console.log('Environment check:', {
         supabaseUrl: supabaseUrl ? 'Set' : 'Missing',
-        supabaseKey: supabaseKey ? 'Set' : 'Missing',
-        fullUrl: supabaseUrl ? `${supabaseUrl}/functions/v1/create-payment-intent` : 'N/A'
+        fullUrl: supabaseUrl ? `${supabaseUrl}/functions/v1/create-payment-intent` : 'N/A',
+        userEmail: user?.email
       });
       
-      if (!supabaseUrl || !supabaseKey) {
+      if (!supabaseUrl) {
         throw new Error('Missing Supabase configuration. Please check your environment variables.');
+      }
+      
+      if (!user) {
+        throw new Error('User not authenticated. Please log in first.');
+      }
+      
+      // Get the current user's JWT token for authentication
+      const { data: { session } } = await supabase.auth.getSession();
+      const userToken = session?.access_token;
+      
+      if (!userToken) {
+        throw new Error('User not authenticated. Please log in first.');
       }
       
       console.log('Calling Supabase Edge Function:', `${supabaseUrl}/functions/v1/create-payment-intent`);
@@ -128,7 +158,7 @@ const Billing = () => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${supabaseKey}`,
+          'Authorization': `Bearer ${userToken}`, // Use user's JWT token
         },
         body: JSON.stringify({
           planId: plan.id,
