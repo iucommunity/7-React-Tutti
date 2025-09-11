@@ -62,6 +62,42 @@ const Billing = () => {
 
   const plans = Object.values(SUBSCRIPTION_PLANS);
 
+  // Test function to debug edge function connection
+  const testEdgeFunctionConnection = async () => {
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+    const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+    
+    console.log('🧪 Testing edge function connection...');
+    console.log('URL:', supabaseUrl);
+    console.log('Key present:', !!supabaseKey);
+    
+    if (!supabaseUrl || !supabaseKey) {
+      console.error('❌ Missing environment variables');
+      return;
+    }
+    
+    try {
+      const response = await fetch(`${supabaseUrl}/functions/v1/create-payment-intent`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${supabaseKey}`,
+        },
+        body: JSON.stringify({
+          planId: 'test',
+          amount: 1000,
+          currency: 'usd'
+        }),
+      });
+      
+      console.log('✅ Connection test response status:', response.status);
+      const data = await response.text();
+      console.log('Response data:', data);
+    } catch (error) {
+      console.error('❌ Connection test failed:', error);
+    }
+  };
+
   const handleSubscribe = async (plan) => {
     console.log('Starting subscription process for plan:', plan);
     setSelectedPlan(plan);
@@ -75,6 +111,12 @@ const Billing = () => {
       
       const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
       const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+      
+      console.log('Environment check:', {
+        supabaseUrl: supabaseUrl ? 'Set' : 'Missing',
+        supabaseKey: supabaseKey ? 'Set' : 'Missing',
+        fullUrl: supabaseUrl ? `${supabaseUrl}/functions/v1/create-payment-intent` : 'N/A'
+      });
       
       if (!supabaseUrl || !supabaseKey) {
         throw new Error('Missing Supabase configuration. Please check your environment variables.');
@@ -205,6 +247,14 @@ const Billing = () => {
           <p className="text-xl text-gray-600 max-w-3xl mx-auto mb-8">
             Scale your restaurant with AI-powered phone ordering. Start free, upgrade anytime.
           </p>
+          
+          {/* Debug Button - Remove in production */}
+          <button
+            onClick={testEdgeFunctionConnection}
+            className="mb-4 px-4 py-2 bg-yellow-500 text-white rounded-lg text-sm hover:bg-yellow-600"
+          >
+            🧪 Test Edge Function Connection
+          </button>
           
           {/* Current Subscription Status */}
           {hasActiveSubscription && subscriptionPlan && (
