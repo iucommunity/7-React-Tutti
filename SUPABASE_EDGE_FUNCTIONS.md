@@ -90,21 +90,6 @@ Deno.serve(async (req) => {
 
       customerId = customer.id;
       console.log(`Created Stripe customer: ${customerId}`);
-
-      // Save customer ID to database
-      const { error: upsertError } = await supabase
-        .from('subscriptions')
-        .upsert({
-          user_id: user.id,
-          stripe_customer_id: customerId,
-          subscribed: false,
-          expire_at: null,
-        });
-
-      if (upsertError) {
-        console.error('Error saving customer ID:', upsertError);
-        throw new Error('Failed to save customer information');
-      }
     }
 
     // Create payment intent
