@@ -34,7 +34,8 @@ const PaymentForm = ({
   onPaymentSuccess, 
   onPaymentError, 
   isProcessing, 
-  setIsProcessing 
+  setIsProcessing,
+  clientSecret 
 }) => {
   const stripe = useStripe();
   const elements = useElements();

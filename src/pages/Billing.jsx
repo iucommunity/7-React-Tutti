@@ -139,24 +139,16 @@ const Billing = () => {
   const handlePaymentSuccess = async (paymentIntent) => {
     console.log('Payment succeeded:', paymentIntent);
     
-    // Process payment through subscription service
-    const result = await processPaymentSuccess(paymentIntent);
-    
-    if (result.success) {
-      setPaymentSuccess(true);
-      setTimeout(() => {
-        setShowPaymentDialog(false);
-        setSelectedPlan(null);
-        setPaymentSuccess(false);
-        setClientSecret(null);
-        // Refresh subscription status
-        refreshSubscription();
-        // Show success message
-        alert(`🎉 Payment successful! Welcome to ${selectedPlan.name} plan! Your subscription is now active.`);
-      }, 2000);
-    } else {
-      setPaymentError(result.error || 'Failed to process subscription');
-    }
+    // Payment is already processed by the edge function, just refresh subscription status
+    setPaymentSuccess(true);
+    setTimeout(() => {
+      setShowPaymentDialog(false);
+      setSelectedPlan(null);
+      setPaymentSuccess(false);
+      setClientSecret(null);
+      // Refresh subscription status
+      refreshSubscription();
+    }, 2000);
   };
 
   const handlePaymentError = (error) => {
