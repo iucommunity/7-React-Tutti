@@ -136,9 +136,6 @@ const Login = () => {
         <div className="w-full max-w-md bg-white rounded-lg shadow-md p-8">
           <div className="flex justify-between items-center mb-6">
             <h2 className="text-3xl font-bold text-gray-900">Welcome back</h2>
-            <Link to="/signup" className="text-sm font-medium text-primary hover:text-indigo-500">
-              Log in to your account
-            </Link>
           </div>
 
           <div className="space-y-4">
