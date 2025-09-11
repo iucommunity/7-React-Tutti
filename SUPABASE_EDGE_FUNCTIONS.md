@@ -262,19 +262,69 @@ Deno.serve(async (req) => {
       const expireAt = new Date();
       expireAt.setDate(expireAt.getDate() + 30);
 
-      // Update subscription in database
-      const { error: updateError } = await supabase
+      // Clean up any duplicate records first
+      const { data: allSubs, error: fetchAllError } = await supabase
         .from('subscriptions')
-        .upsert({
-          user_id: user.id,
-          stripe_customer_id: customerId,
-          subscribed: true,
-          expire_at: expireAt.toISOString(),
-        });
+        .select('id, created_at')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
 
-      if (updateError) {
-        console.error('Error updating subscription:', updateError);
-        throw new Error('Payment succeeded but failed to update subscription');
+      if (allSubs && allSubs.length > 1) {
+        // Keep only the most recent record, delete others
+        const keepId = allSubs[0].id;
+        const deleteIds = allSubs.slice(1).map(sub => sub.id);
+        
+        if (deleteIds.length > 0) {
+          const { error: deleteError } = await supabase
+            .from('subscriptions')
+            .delete()
+            .in('id', deleteIds);
+          
+          if (deleteError) {
+            console.error('Error cleaning up duplicate subscriptions:', deleteError);
+          } else {
+            console.log(`Cleaned up ${deleteIds.length} duplicate subscription records for user ${user.id}`);
+          }
+        }
+      }
+
+      // First try to update existing subscription
+      const { data: existingSub, error: fetchError } = await supabase
+        .from('subscriptions')
+        .select('id')
+        .eq('user_id', user.id)
+        .single();
+
+      if (existingSub) {
+        // Update existing subscription
+        const { error: updateError } = await supabase
+          .from('subscriptions')
+          .update({
+            stripe_customer_id: customerId,
+            subscribed: true,
+            expire_at: expireAt.toISOString(),
+          })
+          .eq('user_id', user.id);
+
+        if (updateError) {
+          console.error('Error updating subscription:', updateError);
+          throw new Error('Payment succeeded but failed to update subscription');
+        }
+      } else {
+        // Insert new subscription
+        const { error: insertError } = await supabase
+          .from('subscriptions')
+          .insert({
+            user_id: user.id,
+            stripe_customer_id: customerId,
+            subscribed: true,
+            expire_at: expireAt.toISOString(),
+          });
+
+        if (insertError) {
+          console.error('Error inserting subscription:', insertError);
+          throw new Error('Payment succeeded but failed to create subscription');
+        }
       }
 
       console.log(`Subscription updated for user ${user.id}, expires: ${expireAt.toISOString()}`);
