@@ -49,10 +49,10 @@ const RestaurantSettings = () => {
 
   const [locationsData, setLocationsData] = useState([]);
   const [serviceData, setServiceData] = useState({
-    prepare_time: '',
+    prep_time: '',
     timezone: 'PST (UTC-8)',
-    tax_rate: '',
-    serving_hours: {}
+    tax: '',
+    open_time: {}
   });
 
   const [daySelection, setDaySelection] = useState({});
@@ -96,9 +96,28 @@ const RestaurantSettings = () => {
       }
       lastFetchTimeRef.current = now;
       
-      fetchRestaurantData();
-      fetchLocationsData();
-      fetchServiceData();
+      // Set a timeout to ensure loading doesn't get stuck
+      const loadingTimeout = setTimeout(() => {
+        if (isMountedRef.current) {
+          console.log('Loading timeout reached, setting loading to false');
+          setIsLoading(false);
+        }
+      }, 10000); // 10 second timeout
+      
+      const loadData = async () => {
+        try {
+          await Promise.all([
+            fetchRestaurantData(),
+            fetchLocationsData()
+          ]);
+        } catch (error) {
+          console.error('Error loading data:', error);
+        } finally {
+          clearTimeout(loadingTimeout);
+        }
+      };
+      
+      loadData();
     }
   }, [userId]);
 
@@ -132,6 +151,14 @@ const RestaurantSettings = () => {
 
       if (error) {
         console.error('Error fetching restaurant data:', error);
+        // If no restaurant data exists, set default values and continue
+        if (error.code === 'PGRST116') {
+          console.log('No restaurant data found, using defaults');
+          if (isMountedRef.current) {
+            setIsLoading(false);
+          }
+          return;
+        }
         throw error;
       }
 
@@ -144,9 +171,33 @@ const RestaurantSettings = () => {
         };
         setRestaurantData(formatted);
         setOriginalRestaurantData(formatted);
+
+        // Set service data from restaurants table (with fallbacks for missing fields)
+        const serviceFormatted = {
+          prep_time: data.prep_time || data.prepare_time || '15',
+          timezone: data.timezone || 'PST (UTC-8)',
+          tax: data.tax || data.tax_rate || '8.5',
+          open_time: data.open_time || data.serving_hours || {}
+        };
+        setServiceData(serviceFormatted);
+        setOriginalServiceData(serviceFormatted);
+
+        // Initialize day selection based on open_time
+        const initialDaySelection = {};
+        daysOfWeek.forEach(day => {
+          initialDaySelection[day.key] = !!(data.open_time && data.open_time[day.key]);
+        });
+        setDaySelection(initialDaySelection);
+      }
+      
+      if (isMountedRef.current) {
+        setIsLoading(false);
       }
     } catch (error) {
       console.error('Error fetching restaurant data:', error);
+      if (isMountedRef.current) {
+        setIsLoading(false);
+      }
     }
   };
 
@@ -163,9 +214,18 @@ const RestaurantSettings = () => {
 
       if (restaurantError) {
         console.error('Error fetching restaurant for locations:', restaurantError);
+        // If no restaurant data exists, just return empty locations
+        if (restaurantError.code === 'PGRST116') {
+          console.log('No restaurant data found for locations, using empty array');
+          setLocationsData([]);
+          setOriginalLocationsData([]);
+          return;
+        }
         throw restaurantError;
       }
       if (!restaurantData) {
+        setLocationsData([]);
+        setOriginalLocationsData([]);
         return;
       }
 
@@ -190,43 +250,6 @@ const RestaurantSettings = () => {
     }
   };
 
-  const fetchServiceData = async () => {
-    try {
-      if (!isMountedRef.current) return;
-      
-      const { data, error } = await supabase
-        .from('service_settings')
-        .select('*')
-        .single();
-
-      if (error) throw error;
-
-      if (data && isMountedRef.current) {
-        const formatted = {
-          prepare_time: data.prepare_time || '15',
-          timezone: data.timezone || 'PST (UTC-8)',
-          tax_rate: data.tax_rate || '8.5',
-          serving_hours: data.serving_hours || {}
-        };
-        setServiceData(formatted);
-        setOriginalServiceData(formatted);
-
-        const initialDaySelection = {};
-        daysOfWeek.forEach(day => {
-          initialDaySelection[day.key] = !!formatted.serving_hours[day.key];
-        });
-        setDaySelection(initialDaySelection);
-      }
-      if (isMountedRef.current) {
-        setIsLoading(false);
-      }
-    } catch (error) {
-      console.error('Error fetching service data:', error);
-      if (isMountedRef.current) {
-        setIsLoading(false);
-      }
-    }
-  };
 
   /** ---------------- Restaurant Profile ---------------- */
   const handleSaveProfile = async () => {
@@ -270,10 +293,17 @@ const RestaurantSettings = () => {
   /** ---------------- Service Settings ---------------- */
   const handleSaveService = async () => {
     try {
+      if (!userId) return;
+
       const { error } = await supabase
-        .from('service_settings')
-        .update(serviceData)
-        .eq('id', 1);
+        .from('restaurants')
+        .update({
+          prep_time: serviceData.prep_time,
+          timezone: serviceData.timezone,
+          tax: serviceData.tax,
+          open_time: serviceData.open_time
+        })
+        .eq('user_id', userId);
 
       if (error) throw error;
 
@@ -301,7 +331,7 @@ const RestaurantSettings = () => {
 
       const resetDaySelection = {};
       daysOfWeek.forEach(day => {
-        resetDaySelection[day.key] = !!(originalServiceData.serving_hours && originalServiceData.serving_hours[day.key]);
+        resetDaySelection[day.key] = !!(originalServiceData.open_time && originalServiceData.open_time[day.key]);
       });
       setDaySelection(resetDaySelection);
     } catch (error) {
@@ -453,14 +483,14 @@ const RestaurantSettings = () => {
     setDaySelection(newSelection);
 
     if (!newSelection[day]) {
-      const updated = { ...serviceData.serving_hours };
+      const updated = { ...serviceData.open_time };
       delete updated[day];
-      setServiceData(prev => ({ ...prev, serving_hours: updated }));
+      setServiceData(prev => ({ ...prev, open_time: updated }));
     } else {
       setServiceData(prev => ({
         ...prev,
-        serving_hours: {
-          ...prev.serving_hours,
+        open_time: {
+          ...prev.open_time,
           [day]: { open: '09:00', close: '21:00' }
         }
       }));
@@ -470,10 +500,10 @@ const RestaurantSettings = () => {
   const handleServingHoursChange = (day, field, value) => {
     setServiceData(prev => ({
       ...prev,
-      serving_hours: {
-        ...prev.serving_hours,
+      open_time: {
+        ...prev.open_time,
         [day]: {
-          ...prev.serving_hours[day],
+          ...prev.open_time[day],
           [field]: value
         }
       }
@@ -647,9 +677,9 @@ const RestaurantSettings = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
             <InputField
               label="Preparation Time (minutes)"
-              value={serviceData.prepare_time}
+              value={serviceData.prep_time}
               readOnly={!isServiceEditing}
-              onChange={(e) => handleServiceInputChange('prepare_time', e.target.value)}
+              onChange={(e) => handleServiceInputChange('prep_time', e.target.value)}
             />
             <InputField
               label="Timezone"
@@ -659,9 +689,9 @@ const RestaurantSettings = () => {
             />
             <InputField
               label="Tax Rate (%)"
-              value={serviceData.tax_rate}
+              value={serviceData.tax}
               readOnly={!isServiceEditing}
-              onChange={(e) => handleServiceInputChange('tax_rate', e.target.value)}
+              onChange={(e) => handleServiceInputChange('tax', e.target.value)}
             />
 
             <div className="md:col-span-2">
@@ -697,14 +727,14 @@ const RestaurantSettings = () => {
                           <>
                             <input
                               type="time"
-                              value={serviceData.serving_hours[day.key]?.open || ''}
+                              value={serviceData.open_time[day.key]?.open || ''}
                               onChange={(e) => handleServingHoursChange(day.key, 'open', e.target.value)}
                               className="border border-gray-300 rounded px-2 py-1 text-sm"
                             />
                             <span className="text-textMedium">to</span>
                             <input
                               type="time"
-                              value={serviceData.serving_hours[day.key]?.close || ''}
+                              value={serviceData.open_time[day.key]?.close || ''}
                               onChange={(e) => handleServingHoursChange(day.key, 'close', e.target.value)}
                               className="border border-gray-300 rounded px-2 py-1 text-sm"
                             />
@@ -712,11 +742,11 @@ const RestaurantSettings = () => {
                         ) : (
                           <>
                             <span className="text-sm font-medium text-textDark">
-                              {formatTimeForDisplay(serviceData.serving_hours[day.key]?.open) || 'Closed'}
+                              {formatTimeForDisplay(serviceData.open_time[day.key]?.open) || 'Closed'}
                             </span>
                             <span className="text-textMedium">to</span>
                             <span className="text-sm font-medium text-textDark">
-                              {formatTimeForDisplay(serviceData.serving_hours[day.key]?.close) || 'Closed'}
+                              {formatTimeForDisplay(serviceData.open_time[day.key]?.close) || 'Closed'}
                             </span>
                           </>
                         )}
