@@ -98,25 +98,36 @@ const PaymentForm = ({
 
       const { clientSecret, paymentIntent } = await response.json();
 
-      // Confirm payment intent
-      const { error: confirmError, paymentIntent: confirmedPaymentIntent } = await stripe.confirmCardPayment(
-        clientSecret,
-        {
-          payment_method: paymentMethod.id,
+      // Check if payment requires additional action (3D Secure, etc.)
+      if (paymentIntent.status === 'requires_action' || paymentIntent.status === 'requires_source_action') {
+        // Confirm payment intent with additional action
+        const { error: confirmError, paymentIntent: confirmedPaymentIntent } = await stripe.confirmCardPayment(
+          clientSecret,
+          {
+            payment_method: paymentMethod.id,
+          }
+        );
+
+        if (confirmError) {
+          throw new Error(confirmError.message);
         }
-      );
 
-      if (confirmError) {
-        throw new Error(confirmError.message);
-      }
-
-      if (confirmedPaymentIntent.status === 'succeeded') {
+        if (confirmedPaymentIntent.status === 'succeeded') {
+          setSucceeded(true);
+          setProcessing(false);
+          setIsProcessing(false);
+          onPaymentSuccess(confirmedPaymentIntent);
+        } else {
+          throw new Error('Payment was not successful');
+        }
+      } else if (paymentIntent.status === 'succeeded') {
+        // Payment already succeeded on the server
         setSucceeded(true);
         setProcessing(false);
         setIsProcessing(false);
-        onPaymentSuccess(confirmedPaymentIntent);
+        onPaymentSuccess(paymentIntent);
       } else {
-        throw new Error('Payment was not successful');
+        throw new Error(`Payment failed with status: ${paymentIntent.status}`);
       }
 
     } catch (err) {
