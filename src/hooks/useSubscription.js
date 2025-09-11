@@ -71,7 +71,6 @@ export const useSubscription = () => {
 
       setSubscription(data || null);
     } catch (err) {
-      console.error('Error fetching subscription:', err);
       setError(err.message);
     } finally {
       setIsLoading(false);
@@ -81,14 +80,11 @@ export const useSubscription = () => {
   // Process payment success
   const processPaymentSuccess = async (paymentIntent) => {
     try {
-      console.log('Processing payment success:', paymentIntent);
-      
       // Refresh subscription data
       await fetchSubscription();
       
       return { success: true };
     } catch (err) {
-      console.error('Error processing payment success:', err);
       return { success: false, error: err.message };
     }
   };
@@ -115,7 +111,6 @@ export const useSubscription = () => {
       
       return { success: true };
     } catch (err) {
-      console.error('Error canceling subscription:', err);
       return { success: false, error: err.message };
     }
   };

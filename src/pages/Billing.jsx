@@ -44,11 +44,9 @@ const Billing = () => {
 
   // Initialize component state
   useEffect(() => {
-    console.log('Billing component mounting, initializing...');
     isMountedRef.current = true;
     
     return () => {
-      console.log('Billing component unmounting, cleaning up...');
       isMountedRef.current = false;
     };
   }, []);
@@ -66,7 +64,6 @@ const Billing = () => {
   const plans = Object.values(SUBSCRIPTION_PLANS);
 
   const handleSubscribe = async (plan) => {
-    console.log('Starting subscription process for plan:', plan);
     setSelectedPlan(plan);
     setPaymentError(null);
     setPaymentSuccess(false);
@@ -74,7 +71,6 @@ const Billing = () => {
     
     // Create payment intent using Supabase Cloud Edge Function
     try {
-      console.log('Creating payment intent for plan:', plan.name);
       
       const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
       
@@ -110,18 +106,15 @@ const Billing = () => {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
-        console.error('Edge function error:', errorData);
         throw new Error(errorData.error || `Failed to create payment intent (${response.status})`);
       }
 
       const data = await response.json();
-      console.log('Payment intent created successfully:', data);
       
       setClientSecret(data.clientSecret);
       setPaymentIntentId(data.paymentIntentId);
       
     } catch (err) {
-      console.error('Error creating payment intent:', err);
       setPaymentError(err.message || 'Failed to initialize payment. Please try again.');
     }
   };
@@ -137,8 +130,6 @@ const Billing = () => {
   };
 
   const handlePaymentSuccess = async (paymentIntent) => {
-    console.log('Payment succeeded:', paymentIntent);
-    
     // Payment is already processed by the edge function, just refresh subscription status
     setPaymentSuccess(true);
     setTimeout(() => {
@@ -152,7 +143,6 @@ const Billing = () => {
   };
 
   const handlePaymentError = (error) => {
-    console.error('Payment failed:', error);
     setPaymentError(error.message || 'Payment failed. Please try again.');
   };
 
