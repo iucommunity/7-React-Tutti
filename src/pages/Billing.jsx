@@ -132,13 +132,18 @@ const Billing = () => {
   const handlePaymentSuccess = async (paymentIntent) => {
     // Payment is already processed by the edge function, just refresh subscription status
     setPaymentSuccess(true);
+    
+    // Add a small delay to ensure database is updated, then refresh subscription status
+    setTimeout(async () => {
+      await processPaymentSuccess(paymentIntent);
+      await refreshSubscription();
+    }, 500);
+    
     setTimeout(() => {
       setShowPaymentDialog(false);
       setSelectedPlan(null);
       setPaymentSuccess(false);
       setClientSecret(null);
-      // Refresh subscription status
-      refreshSubscription();
     }, 2000);
   };
 

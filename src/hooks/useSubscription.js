@@ -77,12 +77,34 @@ export const useSubscription = () => {
     }
   };
 
-  // Process payment success
+  // Process payment success with retry mechanism
   const processPaymentSuccess = async (paymentIntent) => {
     try {
-      // Refresh subscription data
-      await fetchSubscription();
+      // Retry fetching subscription data until it's updated (max 5 attempts)
+      let attempts = 0;
+      const maxAttempts = 5;
       
+      while (attempts < maxAttempts) {
+        // Fetch fresh data directly
+        const { data, error: fetchError } = await supabase
+          .from('subscriptions')
+          .select('*')
+          .eq('user_id', user.id)
+          .single();
+
+        if (!fetchError && data?.subscribed) {
+          // Update the state with the fresh data
+          setSubscription(data);
+          return { success: true };
+        }
+        
+        // Wait 1 second before next attempt
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        attempts++;
+      }
+      
+      // Final attempt - just refresh normally
+      await fetchSubscription();
       return { success: true };
     } catch (err) {
       return { success: false, error: err.message };
