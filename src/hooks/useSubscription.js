@@ -63,15 +63,24 @@ export const useSubscription = () => {
         .from('subscriptions')
         .select('*')
         .eq('user_id', user.id)
-        .single();
+        .order('created_at', { ascending: false })
+        .limit(1);
 
-      if (fetchError && fetchError.code !== 'PGRST116') { // PGRST116 = no rows returned
+      if (fetchError) {
+        // If it's a permission error or no rows, set subscription to null
+        if (fetchError.code === 'PGRST116' || fetchError.message.includes('permission') || fetchError.message.includes('406')) {
+          setSubscription(null);
+          return;
+        }
         throw fetchError;
       }
 
-      setSubscription(data || null);
+      // Get the most recent subscription (if any)
+      setSubscription(data && data.length > 0 ? data[0] : null);
     } catch (err) {
-      setError(err.message);
+      // If there's any error, assume no subscription
+      setSubscription(null);
+      setError(null); // Don't show error for missing subscription
     } finally {
       setIsLoading(false);
     }
@@ -90,11 +99,12 @@ export const useSubscription = () => {
           .from('subscriptions')
           .select('*')
           .eq('user_id', user.id)
-          .single();
+          .order('created_at', { ascending: false })
+          .limit(1);
 
-        if (!fetchError && data?.subscribed) {
+        if (!fetchError && data && data.length > 0 && data[0]?.subscribed) {
           // Update the state with the fresh data
-          setSubscription(data);
+          setSubscription(data[0]);
           return { success: true };
         }
         

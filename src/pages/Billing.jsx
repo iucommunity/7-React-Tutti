@@ -170,7 +170,7 @@ const Billing = () => {
 
   return (
     <>
-      <style jsx>{`
+      <style>{`
         .payment-dialog-scroll::-webkit-scrollbar {
           width: 6px;
         }
