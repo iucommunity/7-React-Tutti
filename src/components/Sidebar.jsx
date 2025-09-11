@@ -5,13 +5,14 @@ import { useAuth } from '../contexts/AuthContext';
 const Sidebar = () => {
   const { user, restaurantData } = useAuth();
 
-  // Get display name: restaurant name first, then email, then fallback
+  // Get display name: restaurant name first, then email without domain, then fallback
   const getDisplayName = () => {
     if (restaurantData?.restaurant_name) {
       return restaurantData.restaurant_name;
     }
     if (user?.email) {
-      return user.email;
+      // Remove @gmail.com or any domain from email
+      return user.email.split('@')[0];
     }
     return 'User';
   };

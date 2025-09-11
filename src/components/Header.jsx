@@ -4,6 +4,7 @@ import Button from './base/Button';
 import { useAuth } from '../contexts/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, HelpCircle, Phone, CreditCard, BarChart3, Users, Settings, Zap } from 'lucide-react';
+import SubscriptionStatus from './SubscriptionStatus';
 
 const Header = () => {
   const location = useLocation();
@@ -35,16 +36,17 @@ const Header = () => {
           </div>
 
           <div className="flex space-x-3 items-center">
-          <Button 
-            variant="outlineSecondary" 
-            className="text-sm"
-            onClick={() => setShowHelpDialog(true)}
-          >
-            Help
-          </Button>
-          {!isBillingPage && (
-            <Button variant="outlinePrimary" className="text-sm">📞 Get AI Number</Button>
-          )}
+            <SubscriptionStatus />
+            <Button 
+              variant="outlineSecondary" 
+              className="text-sm"
+              onClick={() => setShowHelpDialog(true)}
+            >
+              Help
+            </Button>
+            {!isBillingPage && (
+              <Button variant="outlinePrimary" className="text-sm">📞 Get AI Number</Button>
+            )}
             <button
               onClick={handleLogout}
               className="px-4 py-2 bg-danger text-white rounded-lg text-sm font-medium hover:bg-red-700 transition duration-300 ease-in-out"

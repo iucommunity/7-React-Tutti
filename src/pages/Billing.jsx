@@ -197,17 +197,6 @@ const Billing = () => {
             Scale your restaurant with AI-powered phone ordering. Start free, upgrade anytime.
           </p>
           
-          {/* Current Subscription Status */}
-          {hasActiveSubscription && subscriptionPlan && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="inline-flex items-center px-6 py-3 bg-green-100 border border-green-200 rounded-full text-green-800"
-            >
-              <Check className="w-5 h-5 mr-2" />
-              <span className="font-medium">Active: {subscriptionPlan.name} Plan</span>
-            </motion.div>
-          )}
         </motion.div>
 
         {/* Pricing Cards */}
