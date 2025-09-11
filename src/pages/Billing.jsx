@@ -65,58 +65,6 @@ const Billing = () => {
 
   const plans = Object.values(SUBSCRIPTION_PLANS);
 
-  // Test function to debug edge function connection
-  const testEdgeFunctionConnection = async () => {
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-    
-    console.log('🧪 Testing edge function connection...');
-    console.log('URL:', supabaseUrl);
-    console.log('User from context:', user?.email);
-    
-    if (!supabaseUrl) {
-      console.error('❌ Missing Supabase URL');
-      return;
-    }
-    
-    if (!user) {
-      console.error('❌ User not authenticated. Please log in first.');
-      return;
-    }
-    
-    // Get the current user's JWT token for authentication
-    const { data: { session } } = await supabase.auth.getSession();
-    const userToken = session?.access_token;
-    
-    console.log('User authenticated:', !!userToken);
-    console.log('User email:', session?.user?.email);
-    
-    if (!userToken) {
-      console.error('❌ User not authenticated. Please log in first.');
-      return;
-    }
-    
-    try {
-      const response = await fetch(`${supabaseUrl}/functions/v1/create-payment-intent`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${userToken}`, // Use user's JWT token
-        },
-        body: JSON.stringify({
-          planId: 'test',
-          amount: 1000,
-          currency: 'usd'
-        }),
-      });
-      
-      console.log('✅ Connection test response status:', response.status);
-      const data = await response.text();
-      console.log('Response data:', data);
-    } catch (error) {
-      console.error('❌ Connection test failed:', error);
-    }
-  };
-
   const handleSubscribe = async (plan) => {
     console.log('Starting subscription process for plan:', plan);
     setSelectedPlan(plan);
@@ -129,12 +77,6 @@ const Billing = () => {
       console.log('Creating payment intent for plan:', plan.name);
       
       const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-      
-      console.log('Environment check:', {
-        supabaseUrl: supabaseUrl ? 'Set' : 'Missing',
-        fullUrl: supabaseUrl ? `${supabaseUrl}/functions/v1/create-payment-intent` : 'N/A',
-        userEmail: user?.email
-      });
       
       if (!supabaseUrl) {
         throw new Error('Missing Supabase configuration. Please check your environment variables.');
@@ -152,13 +94,11 @@ const Billing = () => {
         throw new Error('User not authenticated. Please log in first.');
       }
       
-      console.log('Calling Supabase Edge Function:', `${supabaseUrl}/functions/v1/create-payment-intent`);
-      
       const response = await fetch(`${supabaseUrl}/functions/v1/create-payment-intent`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${userToken}`, // Use user's JWT token
+          'Authorization': `Bearer ${userToken}`,
         },
         body: JSON.stringify({
           planId: plan.id,
@@ -167,8 +107,6 @@ const Billing = () => {
           currency: plan.currency,
         }),
       });
-
-      console.log('Edge function response status:', response.status);
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
@@ -181,7 +119,6 @@ const Billing = () => {
       
       setClientSecret(data.clientSecret);
       setPaymentIntentId(data.paymentIntentId);
-      console.log('Payment intent ready for plan:', plan.name);
       
     } catch (err) {
       console.error('Error creating payment intent:', err);
@@ -277,14 +214,6 @@ const Billing = () => {
           <p className="text-xl text-gray-600 max-w-3xl mx-auto mb-8">
             Scale your restaurant with AI-powered phone ordering. Start free, upgrade anytime.
           </p>
-          
-          {/* Debug Button - Remove in production */}
-          <button
-            onClick={testEdgeFunctionConnection}
-            className="mb-4 px-4 py-2 bg-yellow-500 text-white rounded-lg text-sm hover:bg-yellow-600"
-          >
-            🧪 Test Edge Function Connection
-          </button>
           
           {/* Current Subscription Status */}
           {hasActiveSubscription && subscriptionPlan && (

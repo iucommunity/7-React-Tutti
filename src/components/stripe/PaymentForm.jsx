@@ -6,8 +6,7 @@ import {
   Lock, 
   Loader2, 
   CheckCircle, 
-  AlertCircle,
-  X
+  AlertCircle
 } from 'lucide-react';
 import { formatAmount } from '../../config/stripe';
 import { supabase } from '../../supabaseClient';
@@ -57,8 +56,6 @@ const PaymentForm = ({
     const cardElement = elements.getElement(CardElement);
 
     try {
-      console.log('Processing payment for plan:', selectedPlan.name);
-      
       // Create payment method
       const { error: pmError, paymentMethod } = await stripe.createPaymentMethod({
         type: 'card',
@@ -69,12 +66,8 @@ const PaymentForm = ({
         throw new Error(pmError.message);
       }
 
-      console.log('Payment method created:', paymentMethod.id);
-
       // Call Supabase Cloud Edge Function to process payment
       const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-
-      console.log('Calling Supabase Edge Function:', `${supabaseUrl}/functions/v1/process-payment`);
 
       // Get the current user's JWT token for authentication
       const { data: { session } } = await supabase.auth.getSession();
@@ -88,7 +81,7 @@ const PaymentForm = ({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${userToken}`, // Use user's JWT token
+          'Authorization': `Bearer ${userToken}`,
         },
         body: JSON.stringify({
           paymentMethodId: paymentMethod.id,
@@ -98,16 +91,12 @@ const PaymentForm = ({
         }),
       });
 
-      console.log('Edge function response status:', response.status);
-
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
-        console.error('Edge function error:', errorData);
         throw new Error(errorData.error || `Payment processing failed (${response.status})`);
       }
 
       const { clientSecret, paymentIntent } = await response.json();
-      console.log('Payment intent created:', paymentIntent.id);
 
       // Confirm payment intent
       const { error: confirmError, paymentIntent: confirmedPaymentIntent } = await stripe.confirmCardPayment(
@@ -122,7 +111,6 @@ const PaymentForm = ({
       }
 
       if (confirmedPaymentIntent.status === 'succeeded') {
-        console.log('Payment succeeded:', confirmedPaymentIntent);
         setSucceeded(true);
         setProcessing(false);
         setIsProcessing(false);
@@ -132,7 +120,6 @@ const PaymentForm = ({
       }
 
     } catch (err) {
-      console.error('Payment failed:', err);
       setError(err.message || 'Payment failed. Please try again.');
       setProcessing(false);
       setIsProcessing(false);
