@@ -3,8 +3,6 @@ import { supabase } from '../../supabaseClient.jsx';
 import { Link } from 'react-router-dom';
 
 const Signup = () => {
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [restaurantName, setRestaurantName] = useState('');
   const [password, setPassword] = useState('');
@@ -28,8 +26,6 @@ const Signup = () => {
       password,
       options: {
         data: {
-          first_name: firstName,
-          last_name: lastName,
           restaurant_name: restaurantName,
         },
       },
@@ -153,30 +149,6 @@ const Signup = () => {
           </div>
 
           <form onSubmit={handleSignup} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="first-name" className="block text-sm font-medium text-gray-700">First name</label>
-                <input
-                  type="text"
-                  id="first-name"
-                  className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary focus:border-primary sm:text-sm"
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  required
-                />
-              </div>
-              <div>
-                <label htmlFor="last-name" className="block text-sm font-medium text-gray-700">Last name</label>
-                <input
-                  type="text"
-                  id="last-name"
-                  className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary focus:border-primary sm:text-sm"
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  required
-                />
-              </div>
-            </div>
             <div>
               <label htmlFor="work-email" className="block text-sm font-medium text-gray-700">Work email</label>
               <input
