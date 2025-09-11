@@ -4,6 +4,7 @@ import InputField from '../components/base/InputField';
 import Button from '../components/base/Button';
 import ConfirmationDialog from '../components/base/ConfirmationDialog';
 import Alert from '../components/base/Alert';
+import CustomSelect from '../components/base/CustomSelect';
 import { supabase } from '../supabaseClient';
 import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
@@ -65,6 +66,27 @@ const RestaurantSettings = () => {
     { key: 'friday', label: 'Friday' },
     { key: 'saturday', label: 'Saturday' },
     { key: 'sunday', label: 'Sunday' }
+  ];
+
+  const timezones = [
+    { value: 'PST (UTC-8)', label: 'Pacific Standard Time (PST) - UTC-8' },
+    { value: 'PDT (UTC-7)', label: 'Pacific Daylight Time (PDT) - UTC-7' },
+    { value: 'MST (UTC-7)', label: 'Mountain Standard Time (MST) - UTC-7' },
+    { value: 'MDT (UTC-6)', label: 'Mountain Daylight Time (MDT) - UTC-6' },
+    { value: 'CST (UTC-6)', label: 'Central Standard Time (CST) - UTC-6' },
+    { value: 'CDT (UTC-5)', label: 'Central Daylight Time (CDT) - UTC-5' },
+    { value: 'EST (UTC-5)', label: 'Eastern Standard Time (EST) - UTC-5' },
+    { value: 'EDT (UTC-4)', label: 'Eastern Daylight Time (EDT) - UTC-4' },
+    { value: 'AKST (UTC-9)', label: 'Alaska Standard Time (AKST) - UTC-9' },
+    { value: 'AKDT (UTC-8)', label: 'Alaska Daylight Time (AKDT) - UTC-8' },
+    { value: 'HST (UTC-10)', label: 'Hawaii Standard Time (HST) - UTC-10' },
+    { value: 'GMT (UTC+0)', label: 'Greenwich Mean Time (GMT) - UTC+0' },
+    { value: 'CET (UTC+1)', label: 'Central European Time (CET) - UTC+1' },
+    { value: 'EET (UTC+2)', label: 'Eastern European Time (EET) - UTC+2' },
+    { value: 'JST (UTC+9)', label: 'Japan Standard Time (JST) - UTC+9' },
+    { value: 'AEST (UTC+10)', label: 'Australian Eastern Standard Time (AEST) - UTC+10' },
+    { value: 'IST (UTC+5:30)', label: 'India Standard Time (IST) - UTC+5:30' },
+    { value: 'CST (UTC+8)', label: 'China Standard Time (CST) - UTC+8' }
   ];
 
   // Initialize component state
@@ -762,12 +784,16 @@ const RestaurantSettings = () => {
               readOnly={!isServiceEditing}
               onChange={(e) => handleServiceInputChange('prep_time', e.target.value)}
             />
-            <InputField
-              label="Timezone"
-              value={serviceData.timezone}
-              readOnly={!isServiceEditing}
-              onChange={(e) => handleServiceInputChange('timezone', e.target.value)}
-            />
+            <div className="mb-5">
+              <label className="block text-textDark text-lg font-semibold mb-2">Timezone</label>
+              <CustomSelect
+                value={serviceData.timezone}
+                onChange={(value) => handleServiceInputChange('timezone', value)}
+                options={timezones}
+                disabled={!isServiceEditing}
+                placeholder="Select timezone"
+              />
+            </div>
             <InputField
               label="Tax Rate (%)"
               value={serviceData.tax}
