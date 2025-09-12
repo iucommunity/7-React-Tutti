@@ -147,6 +147,7 @@ const Sidebar = ({ isOpen, onClose }) => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
             onClick={onClose}
           />
         )}
@@ -156,14 +157,15 @@ const Sidebar = ({ isOpen, onClose }) => {
       <AnimatePresence>
         {isOpen ? (
           <motion.div
-            initial={{ x: -320, opacity: 0 }}
+            initial={{ x: -288, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
-            exit={{ x: -320, opacity: 0 }}
+            exit={{ x: -288, opacity: 0 }}
             transition={{ 
               type: 'spring', 
-              damping: 25, 
-              stiffness: 200,
-              opacity: { duration: 0.2 }
+              damping: 30, 
+              stiffness: 300,
+              mass: 0.8,
+              opacity: { duration: 0.15, ease: "easeOut" }
             }}
             className="lg:hidden"
           >
