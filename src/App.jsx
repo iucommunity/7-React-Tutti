@@ -30,8 +30,7 @@ function AppContent() {
           navigate('/login');
         }
       } else {
-        // Only navigate to dashboard if not already on a protected route
-        const protectedRoutes = ['/dashboard', '/restaurant-settings', '/menu-management', '/orders', '/billing', '/support'];
+        // Only navigate to dashboard if on root, login, or signup
         const currentPath = window.location.pathname;
         if (currentPath === '/' || currentPath === '/login' || currentPath === '/signup') {
           console.log('User authenticated, navigating to dashboard');
@@ -51,15 +50,7 @@ function AppContent() {
         }
       }
     }
-  }, [user, loading, navigate]);
-
-  // Additional effect to handle immediate sign out
-  useEffect(() => {
-    if (!loading && !user && window.location.pathname !== '/login' && window.location.pathname !== '/signup') {
-      console.log('Immediate redirect to login due to no user');
-      navigate('/login');
-    }
-  }, [user, loading, navigate]);
+  }, [user, loading, navigate, fetchDashboardData, fetchOrdersData]);
 
   if (loading) {
     return (
