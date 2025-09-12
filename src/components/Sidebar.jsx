@@ -34,10 +34,10 @@ const Sidebar = ({ isOpen, onClose }) => {
       <div className="p-6 border-b border-gray-100">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <div className="relative w-12 h-12 bg-gradient-to-br from-orange-500 via-red-500 to-pink-500 rounded-2xl flex items-center justify-center shadow-lg group">
-              <div className="absolute inset-0 bg-gradient-to-br from-orange-400 via-red-400 to-pink-400 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+            <div className="relative w-12 h-12 bg-gradient-to-br from-green-500 via-emerald-500 to-teal-500 rounded-2xl flex items-center justify-center shadow-lg group">
+              <div className="absolute inset-0 bg-gradient-to-br from-green-400 via-emerald-400 to-teal-400 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
               <ChefHat className="h-6 w-6 text-white relative z-10" />
-              <div className="absolute -top-1 -right-1 w-4 h-4 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-full flex items-center justify-center shadow-md">
+              <div className="absolute -top-1 -right-1 w-4 h-4 bg-gradient-to-br from-lime-400 to-green-500 rounded-full flex items-center justify-center shadow-md">
                 <Sparkles className="h-2.5 w-2.5 text-white" />
               </div>
             </div>
