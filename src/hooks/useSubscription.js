@@ -5,14 +5,25 @@ import { supabase } from '../supabaseClient';
 export const useSubscription = () => {
   const { user } = useAuth();
   const [subscription, setSubscription] = useState(null);
+  const [aiPhone, setAiPhone] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
   // Check if user has an active subscription
   const hasActiveSubscription = () => {
-    if (!subscription) return false;
+    if (!subscription) {
+      console.log('No subscription data found');
+      return false;
+    }
     
-    return subscription.subscribed === true;
+    const isActive = subscription.subscribed === true;
+    console.log('Subscription check:', { 
+      subscription, 
+      subscribed: subscription.subscribed, 
+      isActive 
+    });
+    
+    return isActive;
   };
 
   // Get subscription plan name
@@ -39,10 +50,45 @@ export const useSubscription = () => {
     return planMinutes[subscription.plan] || 0;
   };
 
+  // Get actual minutes from ai_phones table
+  const getActualMinutes = () => {
+    return aiPhone?.minutes || 0;
+  };
+
+  // Fetch ai_phones data
+  const fetchAiPhone = async () => {
+    if (!user) return;
+
+    try {
+      const { data, error: fetchError } = await supabase
+        .from('ai_phones')
+        .select('*')
+        .eq('user_id', user.id)
+        .single();
+
+      if (fetchError) {
+        // If it's a permission error or no rows, set aiPhone to null
+        if (fetchError.code === 'PGRST116' || fetchError.message.includes('permission') || fetchError.message.includes('406')) {
+          setAiPhone(null);
+          return;
+        }
+        console.warn('Error fetching ai_phones:', fetchError);
+        setAiPhone(null);
+        return;
+      }
+
+      setAiPhone(data);
+    } catch (err) {
+      console.warn('Error fetching ai_phones:', err);
+      setAiPhone(null);
+    }
+  };
+
   // Fetch subscription data
   const fetchSubscription = async () => {
     if (!user) {
       setSubscription(null);
+      setAiPhone(null);
       setIsLoading(false);
       return;
     }
@@ -51,27 +97,65 @@ export const useSubscription = () => {
       setIsLoading(true);
       setError(null);
 
-      const { data, error: fetchError } = await supabase
-        .from('subscriptions')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false })
-        .limit(1);
+      // Fetch both subscription and ai_phones data in parallel
+      const [subscriptionResult, aiPhoneResult] = await Promise.allSettled([
+        supabase
+          .from('subscriptions')
+          .select('*')
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false })
+          .limit(1),
+        supabase
+          .from('ai_phones')
+          .select('*')
+          .eq('user_id', user.id)
+          .single()
+      ]);
 
-      if (fetchError) {
-        // If it's a permission error or no rows, set subscription to null
-        if (fetchError.code === 'PGRST116' || fetchError.message.includes('permission') || fetchError.message.includes('406')) {
-          setSubscription(null);
-          return;
+      // Handle subscription result
+      if (subscriptionResult.status === 'fulfilled') {
+        const { data, error: fetchError } = subscriptionResult.value;
+        
+        if (fetchError) {
+          // If it's a permission error or no rows, set subscription to null
+          if (fetchError.code === 'PGRST116' || fetchError.message.includes('permission') || fetchError.message.includes('406')) {
+            setSubscription(null);
+          } else {
+            throw fetchError;
+          }
+        } else {
+          // Get the most recent subscription (if any)
+          setSubscription(data && data.length > 0 ? data[0] : null);
         }
-        throw fetchError;
+      } else {
+        console.warn('Error fetching subscription:', subscriptionResult.reason);
+        setSubscription(null);
       }
 
-      // Get the most recent subscription (if any)
-      setSubscription(data && data.length > 0 ? data[0] : null);
+      // Handle ai_phones result
+      if (aiPhoneResult.status === 'fulfilled') {
+        const { data, error: fetchError } = aiPhoneResult.value;
+        
+        if (fetchError) {
+          // If it's a permission error or no rows, set aiPhone to null
+          if (fetchError.code === 'PGRST116' || fetchError.message.includes('permission') || fetchError.message.includes('406')) {
+            setAiPhone(null);
+          } else {
+            console.warn('Error fetching ai_phones:', fetchError);
+            setAiPhone(null);
+          }
+        } else {
+          setAiPhone(data);
+        }
+      } else {
+        console.warn('Error fetching ai_phones:', aiPhoneResult.reason);
+        setAiPhone(null);
+      }
+
     } catch (err) {
       // If there's any error, assume no subscription
       setSubscription(null);
+      setAiPhone(null);
       setError(null); // Don't show error for missing subscription
     } finally {
       setIsLoading(false);
@@ -86,17 +170,28 @@ export const useSubscription = () => {
       const maxAttempts = 5;
       
       while (attempts < maxAttempts) {
-        // Fetch fresh data directly
-        const { data, error: fetchError } = await supabase
-          .from('subscriptions')
-          .select('*')
-          .eq('user_id', user.id)
-          .order('created_at', { ascending: false })
-          .limit(1);
+        // Fetch fresh data directly for both subscription and ai_phones
+        const [subscriptionResult, aiPhoneResult] = await Promise.allSettled([
+          supabase
+            .from('subscriptions')
+            .select('*')
+            .eq('user_id', user.id)
+            .order('created_at', { ascending: false })
+            .limit(1),
+          supabase
+            .from('ai_phones')
+            .select('*')
+            .eq('user_id', user.id)
+            .single()
+        ]);
 
-        if (!fetchError && data && data.length > 0 && data[0]?.subscribed) {
+        const subscriptionData = subscriptionResult.status === 'fulfilled' ? subscriptionResult.value.data : null;
+        const aiPhoneData = aiPhoneResult.status === 'fulfilled' ? aiPhoneResult.value.data : null;
+
+        if (subscriptionData && subscriptionData.length > 0 && subscriptionData[0]?.subscribed) {
           // Update the state with the fresh data
-          setSubscription(data[0]);
+          setSubscription(subscriptionData[0]);
+          setAiPhone(aiPhoneData);
           return { success: true };
         }
         
@@ -164,11 +259,13 @@ export const useSubscription = () => {
 
   return {
     subscription,
+    aiPhone,
     isLoading,
     error,
     hasActiveSubscription: hasActiveSubscription(),
     subscriptionPlan: getSubscriptionPlan(),
     planMinutes: getPlanMinutes(),
+    actualMinutes: getActualMinutes(),
     processPaymentSuccess,
     cancelSubscription,
     refreshSubscription,

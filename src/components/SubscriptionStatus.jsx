@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { CheckCircle, XCircle } from 'lucide-react';
 
 const SubscriptionStatus = () => {
-  const { hasActiveSubscription, planMinutes, subscriptionPlan, isLoading } = useSubscription();
+  const { hasActiveSubscription, actualMinutes, subscriptionPlan, isLoading } = useSubscription();
   const [showTooltip, setShowTooltip] = useState(false);
 
   if (isLoading) {
@@ -31,14 +31,14 @@ const SubscriptionStatus = () => {
         </motion.div>
         
         {/* Tooltip */}
-        {showTooltip && planMinutes > 0 && (
+        {showTooltip && (
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 10 }}
             className="absolute top-full inset-x-0 mx-auto mt-1 px-2 py-1 bg-gray-900 text-white text-xs rounded shadow-lg z-50 whitespace-nowrap w-fit"
           >
-            {subscriptionPlan?.name} Plan - {planMinutes} minutes/month
+            {subscriptionPlan?.name} Plan - {actualMinutes} minutes remaining
             <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-gray-900 rotate-45"></div>
           </motion.div>
         )}
