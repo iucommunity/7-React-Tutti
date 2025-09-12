@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom';
 
 const Signup = () => {
   const [email, setEmail] = useState('');
-  const [restaurantName, setRestaurantName] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -24,11 +23,6 @@ const Signup = () => {
     const { error, data } = await supabase.auth.signUp({
       email,
       password,
-      options: {
-        data: {
-          restaurant_name: restaurantName,
-        },
-      },
     });
 
     if (error) {
@@ -160,17 +154,6 @@ const Signup = () => {
                 required
               />
             </div>
-            <div>
-              <label htmlFor="restaurant-name" className="block text-sm font-medium text-gray-700">Restaurant name</label>
-              <input
-                type="text"
-                id="restaurant-name"
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary focus:border-primary sm:text-sm"
-                value={restaurantName}
-                onChange={(e) => setRestaurantName(e.target.value)}
-                  required
-                />
-              </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="password" className="block text-sm font-medium text-gray-700">Password</label>
