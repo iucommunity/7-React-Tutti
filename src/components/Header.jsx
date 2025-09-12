@@ -46,16 +46,16 @@ const Header = ({ onMenuToggle, isSidebarOpen }) => {
               <input
                 type="text"
                 placeholder={isBillingPage ? "Search settings..." : "Search calls, orders, menu..."}
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary transition duration-300 ease-in-out text-sm"
+                className="w-full pl-12 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary transition duration-300 ease-in-out text-sm"
               />
-              <Search className="absolute inset-y-0 left-0 flex items-center pl-3 h-5 w-5 text-gray-400" />
+              <Search className="absolute top-1/2 left-3 transform -translate-y-1/2 h-6 w-6 text-gray-400" />
             </div>
           ) : (
             <button
               onClick={() => setShowSearch(true)}
               className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
             >
-              <Search className="h-5 w-5 text-gray-600" />
+              <Search className="h-6 w-6 text-gray-600" />
             </button>
           )}
         </div>
