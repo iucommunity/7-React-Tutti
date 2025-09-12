@@ -55,12 +55,12 @@ import {
 
 const Orders = () => {
   // Use AuthContext for consistent authentication
-  const { user, restaurantData, loading: authLoading, fetchRestaurantDataForUser } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
   const [isFetching, setIsFetching] = useState(false);
   
-  // Calculate restaurant ID from restaurant data
-  const restaurantId = restaurantData?.id || restaurantData?.restaurant_id || restaurantData?.restaurantId;
+  // Use user ID directly for data fetching (orders table uses user_id)
+  const restaurantId = user?.id; // Simplified - orders are linked by user_id
 
   // Time period state
   const [timePeriod, setTimePeriod] = useState('month');
@@ -115,11 +115,10 @@ const Orders = () => {
   useEffect(() => {
     console.log('Orders - Auth state changed:', {
       user: user?.email,
-      restaurantData: restaurantData?.restaurant_name,
       restaurantId: restaurantId,
       authLoading: authLoading
     });
-  }, [user, restaurantData, restaurantId, authLoading]);
+  }, [user, restaurantId, authLoading]);
 
   // Single effect to handle all data loading
   useEffect(() => {
@@ -206,13 +205,7 @@ const Orders = () => {
     setDateRange({ start, end });
   }, [timePeriod]);
 
-  // Fetch restaurant data when user is available
-  useEffect(() => {
-    if (user && !restaurantData && !authLoading && isMountedRef.current) {
-      console.log('Fetching restaurant data for Orders page');
-      fetchRestaurantDataForUser();
-    }
-  }, [user, restaurantData, authLoading, fetchRestaurantDataForUser]);
+  // No need to fetch restaurant data - using user ID directly
 
 
   // Handle click outside dropdown
