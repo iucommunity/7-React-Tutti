@@ -249,10 +249,6 @@ const Dashboard = () => {
   }, [fetchDashboardData]);
 
   useEffect(() => {
-    console.log('!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!');
-  }, [user.id]);
-
-  useEffect(() => {
     if (!user.id) return;
     
     const fetchCallsChart = async () => {
