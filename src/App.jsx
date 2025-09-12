@@ -63,7 +63,7 @@ function AppContent() {
             isOpen={isSidebarOpen} 
             onClose={() => setIsSidebarOpen(false)} 
           />
-          <main className="flex-1 animate-fadeIn lg:ml-0 overflow-auto">
+          <main className="flex-1 animate-fadeIn lg:ml-0 overflow-auto pt-16 sm:pt-20">
             <Header 
               onMenuToggle={() => setIsSidebarOpen(!isSidebarOpen)}
               isSidebarOpen={isSidebarOpen}

@@ -689,61 +689,61 @@ const RestaurantSettings = () => {
         {/* Locations */}
         <SettingsCard title="Locations" description="Manage your restaurant locations" className="animate-fadeInUp delay-100">
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
+            <table className="min-w-[800px] w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Address</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">City</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">State</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">ZIP</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase min-w-[120px]">Name</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase min-w-[200px]">Address</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase min-w-[120px]">City</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase min-w-[100px]">State</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase min-w-[80px]">ZIP</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase min-w-[80px]">Actions</th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
                 {locationsData.map(location => (
                   <tr key={location.id} className={location.isNew ? 'bg-blue-50' : ''}>
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4 min-w-[120px]">
                       <input
                         type="text"
                         value={location.name}
                         onChange={(e) => handleLocationChange(location.id, 'name', e.target.value)}
-                        className="w-full border px-2 py-1 rounded text-sm"
+                        className="w-full min-w-[100px] border px-2 py-1 rounded text-sm"
                       />
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4 min-w-[200px]">
                       <input
                         type="text"
                         value={location.address}
                         onChange={(e) => handleLocationChange(location.id, 'address', e.target.value)}
-                        className="w-full border px-2 py-1 rounded text-sm"
+                        className="w-full min-w-[180px] border px-2 py-1 rounded text-sm"
                       />
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4 min-w-[120px]">
                       <input
                         type="text"
                         value={location.city}
                         onChange={(e) => handleLocationChange(location.id, 'city', e.target.value)}
-                        className="w-full border px-2 py-1 rounded text-sm"
+                        className="w-full min-w-[100px] border px-2 py-1 rounded text-sm"
                       />
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4 min-w-[100px]">
                       <input
                         type="text"
                         value={location.state}
                         onChange={(e) => handleLocationChange(location.id, 'state', e.target.value)}
-                        className="w-full border px-2 py-1 rounded text-sm"
+                        className="w-full min-w-[80px] border px-2 py-1 rounded text-sm"
                       />
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4 min-w-[80px]">
                       <input
                         type="text"
                         value={location.zip_code}
                         onChange={(e) => handleLocationChange(location.id, 'zip_code', e.target.value)}
-                        className="w-full border px-2 py-1 rounded text-sm"
+                        className="w-full min-w-[60px] border px-2 py-1 rounded text-sm"
                       />
                     </td>
-                    <td className="px-6 py-4 text-sm font-medium">
+                    <td className="px-6 py-4 text-sm font-medium min-w-[80px]">
                       <button
                         className="text-red-600 hover:text-red-900"
                         onClick={() => confirmDeleteLocation(location.id)}

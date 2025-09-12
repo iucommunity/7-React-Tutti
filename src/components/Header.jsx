@@ -28,7 +28,7 @@ const Header = ({ onMenuToggle, isSidebarOpen }) => {
     const isBillingPage = location.pathname === '/billing';
     
     return (
-      <header className="flex items-center justify-between p-3 sm:p-4 border-b border-gray-200 bg-cardBg animate-slideInTop">
+      <header className="fixed top-0 left-0 right-0 lg:left-64 z-50 flex items-center justify-between p-3 sm:p-4 border-b border-gray-200 bg-cardBg animate-slideInTop">
         {/* Mobile menu button */}
         <div className="flex items-center space-x-3 lg:hidden">
           <button
