@@ -12,39 +12,31 @@ export const useSubscription = () => {
   const hasActiveSubscription = () => {
     if (!subscription) return false;
     
-    if (!subscription.subscribed) return false;
-    
-    if (!subscription.expire_at) return false;
-    
-    const expireDate = new Date(subscription.expire_at);
-    const now = new Date();
-    
-    return expireDate > now;
+    return subscription.subscribed === true;
   };
 
   // Get subscription plan name
   const getSubscriptionPlan = () => {
     if (!hasActiveSubscription()) return null;
     
-    // You can extend this to store plan information in the subscription table
-    // For now, we'll return a generic active plan
     return {
-      id: 'active',
-      name: 'Active Plan',
+      id: subscription.plan || 'unknown',
+      name: subscription.plan ? subscription.plan.charAt(0).toUpperCase() + subscription.plan.slice(1) : 'Unknown Plan',
       status: 'active'
     };
   };
 
-  // Get days until expiration
-  const getDaysUntilExpiration = () => {
-    if (!subscription?.expire_at) return null;
+  // Get minutes allocated for current plan
+  const getPlanMinutes = () => {
+    if (!subscription?.plan) return 0;
     
-    const expireDate = new Date(subscription.expire_at);
-    const now = new Date();
-    const diffTime = expireDate - now;
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const planMinutes = {
+      beginner: 200,
+      professional: 400,
+      enterprise: 600
+    };
     
-    return diffDays > 0 ? diffDays : 0;
+    return planMinutes[subscription.plan] || 0;
   };
 
   // Fetch subscription data
@@ -126,16 +118,29 @@ export const useSubscription = () => {
     if (!user) return { success: false, error: 'Not authenticated' };
 
     try {
+      // Update subscription to inactive
       const { error: updateError } = await supabase
         .from('subscriptions')
         .update({
           subscribed: false,
-          expire_at: null,
         })
         .eq('user_id', user.id);
 
       if (updateError) {
         throw updateError;
+      }
+
+      // Update ai_phones table to set status to inactive
+      const { error: aiPhonesError } = await supabase
+        .from('ai_phones')
+        .update({
+          status: 'inactive'
+        })
+        .eq('user_id', user.id);
+
+      if (aiPhonesError) {
+        console.warn('Failed to update ai_phones status:', aiPhonesError);
+        // Don't throw error here as subscription was updated successfully
       }
 
       // Refresh subscription data
@@ -163,7 +168,7 @@ export const useSubscription = () => {
     error,
     hasActiveSubscription: hasActiveSubscription(),
     subscriptionPlan: getSubscriptionPlan(),
-    daysUntilExpiration: getDaysUntilExpiration(),
+    planMinutes: getPlanMinutes(),
     processPaymentSuccess,
     cancelSubscription,
     refreshSubscription,

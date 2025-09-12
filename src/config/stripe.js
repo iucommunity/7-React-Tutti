@@ -15,9 +15,10 @@ export const SUBSCRIPTION_PLANS = {
     amount: 2900, // in cents
     currency: 'usd',
     period: 'month',
+    minutes: 200, // minutes allocated for this plan
     description: 'Perfect for small restaurants getting started',
     features: [
-      'Up to 100 orders per month',
+      '200 minutes per month',
       'Basic AI phone ordering',
       'Email support',
       'Basic analytics'
@@ -31,9 +32,10 @@ export const SUBSCRIPTION_PLANS = {
     amount: 7900, // in cents
     currency: 'usd',
     period: 'month',
+    minutes: 400, // minutes allocated for this plan
     description: 'Ideal for growing restaurants with multiple locations',
     features: [
-      'Up to 500 orders per month',
+      '400 minutes per month',
       'Advanced AI phone ordering',
       'Priority support',
       'Advanced analytics',
@@ -49,9 +51,10 @@ export const SUBSCRIPTION_PLANS = {
     amount: 19900, // in cents
     currency: 'usd',
     period: 'month',
+    minutes: 600, // minutes allocated for this plan
     description: 'For large restaurant chains and franchises',
     features: [
-      'Unlimited orders',
+      '600 minutes per month',
       'Premium AI phone ordering',
       '24/7 dedicated support',
       'Custom analytics dashboard',

@@ -258,9 +258,16 @@ Deno.serve(async (req) => {
     if (paymentIntent.status === 'succeeded') {
       console.log(`Payment succeeded for user ${user.id}, updating subscription`);
       
-      // Calculate expiration date (30 days from now)
-      const expireAt = new Date();
-      expireAt.setDate(expireAt.getDate() + 30);
+      // Get plan information and minutes
+      const planId = paymentIntent.metadata.plan_id;
+      const planMinutes = {
+        beginner: 200,
+        professional: 400,
+        enterprise: 600
+      };
+      const minutes = planMinutes[planId] || 0;
+
+      console.log(`Plan: ${planId}, Minutes: ${minutes}`);
 
       // Clean up any duplicate records first
       const { data: allSubs, error: fetchAllError } = await supabase
@@ -302,7 +309,7 @@ Deno.serve(async (req) => {
           .update({
             stripe_customer_id: customerId,
             subscribed: true,
-            expire_at: expireAt.toISOString(),
+            plan: planId,
           })
           .eq('user_id', user.id);
 
@@ -318,7 +325,7 @@ Deno.serve(async (req) => {
             user_id: user.id,
             stripe_customer_id: customerId,
             subscribed: true,
-            expire_at: expireAt.toISOString(),
+            plan: planId,
           });
 
         if (insertError) {
@@ -327,7 +334,53 @@ Deno.serve(async (req) => {
         }
       }
 
-      console.log(`Subscription updated for user ${user.id}, expires: ${expireAt.toISOString()}`);
+      // Update or create ai_phones record
+      const { data: existingAiPhone, error: aiPhoneFetchError } = await supabase
+        .from('ai_phones')
+        .select('*')
+        .eq('user_id', user.id)
+        .single();
+
+      if (aiPhoneFetchError && aiPhoneFetchError.code !== 'PGRST116') {
+        console.warn('Error fetching ai_phones record:', aiPhoneFetchError);
+      }
+
+      if (existingAiPhone) {
+        // Update existing ai_phones record
+        const { error: updateError } = await supabase
+          .from('ai_phones')
+          .update({
+            status: 'active',
+            minutes: (existingAiPhone.minutes || 0) + minutes,
+            updated_at: new Date().toISOString()
+          })
+          .eq('user_id', user.id);
+
+        if (updateError) {
+          console.warn('Failed to update ai_phones record:', updateError);
+        } else {
+          console.log(`Updated ai_phones for user ${user.id}, added ${minutes} minutes`);
+        }
+      } else {
+        // Create new ai_phones record
+        const { error: createError } = await supabase
+          .from('ai_phones')
+          .insert({
+            user_id: user.id,
+            status: 'active',
+            minutes: minutes,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          });
+
+        if (createError) {
+          console.warn('Failed to create ai_phones record:', createError);
+        } else {
+          console.log(`Created ai_phones for user ${user.id} with ${minutes} minutes`);
+        }
+      }
+
+      console.log(`Subscription updated for user ${user.id}, plan: ${planId}`);
     }
 
     return new Response(
