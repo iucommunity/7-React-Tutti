@@ -39,7 +39,8 @@ const Billing = () => {
     hasActiveSubscription, 
     subscriptionPlan,
     processPaymentSuccess,
-    refreshSubscription 
+    refreshSubscription,
+    forceRefreshSubscription
   } = useSubscription();
 
   // Initialize component state
@@ -133,12 +134,11 @@ const Billing = () => {
     // Payment is already processed by the edge function, just refresh subscription status
     setPaymentSuccess(true);
     
-    // Add a small delay to ensure database is updated, then refresh subscription status
-    setTimeout(async () => {
-      await processPaymentSuccess(paymentIntent);
-      await refreshSubscription();
-    }, 500);
+    // Immediately refresh subscription status to update UI
+    await processPaymentSuccess(paymentIntent);
+    await forceRefreshSubscription();
     
+    // Close dialog after showing success message
     setTimeout(() => {
       setShowPaymentDialog(false);
       setSelectedPlan(null);

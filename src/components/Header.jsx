@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import Button from './base/Button';
 import { useAuth } from '../contexts/AuthContext';
+import { useSubscription } from '../hooks/useSubscription';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, HelpCircle, Phone, CreditCard, BarChart3, Users, Settings, Zap } from 'lucide-react';
 import SubscriptionStatus from './SubscriptionStatus';
@@ -9,6 +10,7 @@ import SubscriptionStatus from './SubscriptionStatus';
 const Header = () => {
   const location = useLocation();
   const { signOut } = useAuth();
+  const { subscription, aiPhone } = useSubscription();
   const [showHelpDialog, setShowHelpDialog] = useState(false);
 
   const handleLogout = async () => {
@@ -36,7 +38,7 @@ const Header = () => {
           </div>
 
           <div className="flex space-x-3 items-center">
-            <SubscriptionStatus />
+            <SubscriptionStatus key={`subscription-${subscription?.id || 'none'}-${aiPhone?.minutes || 0}`} />
             <Button 
               variant="outlineSecondary" 
               className="text-sm"

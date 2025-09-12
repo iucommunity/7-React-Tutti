@@ -12,18 +12,10 @@ export const useSubscription = () => {
   // Check if user has an active subscription
   const hasActiveSubscription = () => {
     if (!subscription) {
-      console.log('No subscription data found');
       return false;
     }
     
-    const isActive = subscription.subscribed === true;
-    console.log('Subscription check:', { 
-      subscription, 
-      subscribed: subscription.subscribed, 
-      isActive 
-    });
-    
-    return isActive;
+    return subscription.subscribed === true;
   };
 
   // Get subscription plan name
@@ -252,6 +244,12 @@ export const useSubscription = () => {
     await fetchSubscription();
   };
 
+  // Force refresh subscription data (for immediate updates)
+  const forceRefreshSubscription = async () => {
+    setIsLoading(true);
+    await fetchSubscription();
+  };
+
   // Effect to fetch subscription when user changes
   useEffect(() => {
     fetchSubscription();
@@ -269,6 +267,7 @@ export const useSubscription = () => {
     processPaymentSuccess,
     cancelSubscription,
     refreshSubscription,
+    forceRefreshSubscription,
     fetchSubscription,
   };
 };
