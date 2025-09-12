@@ -196,10 +196,10 @@ const Billing = () => {
           transition={{ duration: 0.6 }}
         >
           <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
-            Choose Your Perfect Plan
+            Purchase AI Phone Minutes
           </h1>
           <p className="text-xl text-gray-600 max-w-3xl mx-auto mb-8">
-            Scale your restaurant with AI-powered phone ordering. Start free, upgrade anytime.
+            Add minutes to your AI phone ordering service. Buy more minutes anytime to keep your service running.
           </p>
           
         </motion.div>
@@ -240,7 +240,7 @@ const Billing = () => {
                   {/* Price */}
                   <div className="mb-6">
                     <span className="text-5xl font-bold text-gray-900">{formatAmount(plan.amount)}</span>
-                    <span className="text-gray-600 ml-2">/{plan.period}</span>
+                    <span className="text-gray-600 ml-2">for {plan.minutes} minutes</span>
                   </div>
                 </div>
 
@@ -259,9 +259,8 @@ const Billing = () => {
                   variant={plan.popular ? "primary" : "outlinePrimary"}
                   className="w-full py-3 text-lg font-semibold"
                   onClick={() => handleSubscribe(plan)}
-                  disabled={hasActiveSubscription}
                 >
-                  {hasActiveSubscription ? 'Current Plan' : 
+                  {hasActiveSubscription ? `Add ${plan.minutes} Minutes` : 
                    plan.popular ? 'Get Started' : 'Choose Plan'}
                 </Button>
               </div>

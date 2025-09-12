@@ -10,15 +10,15 @@ export const stripePromise = loadStripe(STRIPE_PUBLISHABLE_KEY);
 export const SUBSCRIPTION_PLANS = {
   beginner: {
     id: 'beginner',
-    name: 'Beginner',
+    name: 'Beginner Package',
     price: 29,
     amount: 2900, // in cents
     currency: 'usd',
-    period: 'month',
+    period: 'one-time',
     minutes: 200, // minutes allocated for this plan
     description: 'Perfect for small restaurants getting started',
     features: [
-      '200 minutes per month',
+      '200 minutes of AI phone calls',
       'Basic AI phone ordering',
       'Email support',
       'Basic analytics'
@@ -27,15 +27,15 @@ export const SUBSCRIPTION_PLANS = {
   },
   professional: {
     id: 'professional',
-    name: 'Professional',
+    name: 'Professional Package',
     price: 79,
     amount: 7900, // in cents
     currency: 'usd',
-    period: 'month',
+    period: 'one-time',
     minutes: 400, // minutes allocated for this plan
     description: 'Ideal for growing restaurants with multiple locations',
     features: [
-      '400 minutes per month',
+      '400 minutes of AI phone calls',
       'Advanced AI phone ordering',
       'Priority support',
       'Advanced analytics',
@@ -46,15 +46,15 @@ export const SUBSCRIPTION_PLANS = {
   },
   enterprise: {
     id: 'enterprise',
-    name: 'Enterprise',
+    name: 'Enterprise Package',
     price: 199,
     amount: 19900, // in cents
     currency: 'usd',
-    period: 'month',
+    period: 'one-time',
     minutes: 600, // minutes allocated for this plan
     description: 'For large restaurant chains and franchises',
     features: [
-      '600 minutes per month',
+      '600 minutes of AI phone calls',
       'Premium AI phone ordering',
       '24/7 dedicated support',
       'Custom analytics dashboard',
