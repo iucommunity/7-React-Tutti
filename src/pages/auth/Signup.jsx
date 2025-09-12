@@ -40,15 +40,14 @@ const Signup = () => {
     const { error } = await supabase.auth.signInWithOAuth({
       provider,
       options: {
-        redirectTo: `${window.location.origin}/dashboard`,
+        redirectTo: window.location.origin + '/dashboard',
       },
     });
 
     if (error) {
       setMessage(error.message);
-      setLoading(false);
     }
-    // Don't set loading to false here as the user will be redirected
+    setLoading(false);
   };
 
   return (
