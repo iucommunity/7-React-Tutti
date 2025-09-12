@@ -8,7 +8,6 @@ import CustomSelect from '../components/base/CustomSelect';
 import { supabase } from '../supabaseClient';
 import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
-import { requestQueue } from '../utils/requestQueue';
 
 const RestaurantSettings = () => {
   const { user } = useAuth();

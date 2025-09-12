@@ -5,7 +5,6 @@ import { supabase } from '../supabaseClient.jsx';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import { useData } from '../contexts/DataContext';
-import { requestQueue } from '../utils/requestQueue';
 import { Eye, XCircle, Phone } from 'lucide-react';
 
 ChartJS.register(
@@ -20,7 +19,6 @@ ChartJS.register(
 const Dashboard = () => {
   const { user } = useAuth();
   const { dashboardData, isLoading, fetchDashboardData } = useData();
-  const [userId, setUserId] = useState(null);
   const isMountedRef = useRef(true);
 
   // Charts state
@@ -113,7 +111,7 @@ const Dashboard = () => {
   const openAllCallsSidebar = () => {
     setShowAllCallsSidebar(true);
   };
-
+  
   const closeAllCallsSidebar = () => {
     setShowAllCallsSidebar(false);
   };
@@ -231,13 +229,6 @@ const Dashboard = () => {
     return counts;
   };
 
-  // Load user and restaurant data from AuthContext
-  useEffect(() => {
-    if (user && isMountedRef.current) {
-      setUserId(user.id);
-    }
-  }, [user]);
-
   // Initialize component state
   useEffect(() => {
     console.log('Dashboard component mounting, initializing...');
@@ -251,27 +242,29 @@ const Dashboard = () => {
 
   // Fetch dashboard data when user is available
   useEffect(() => {
-    if (userId && isMountedRef.current) {
-      console.log('Fetching dashboard data for user:', userId);
-      fetchDashboardData(userId);
+    if (user.id && isMountedRef.current) {
+      console.log('Fetching dashboard data for user:', user.id);
+      fetchDashboardData(user.id);
     }
-  }, [userId, fetchDashboardData]);
+  }, [fetchDashboardData]);
 
   useEffect(() => {
-    if (!userId) return;
+    console.log('!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!');
+  }, [user.id]);
+
+  useEffect(() => {
+    if (!user.id) return;
     
     const fetchCallsChart = async () => {
       if (!isMountedRef.current) return;
       const start = getRangeStart(callsRange).toISOString();
       try {
-        const { data: callsData } = await requestQueue.add(() =>
-          supabase
-            .from('calls')
-            .select('id, created_at, duration, phone, status')
-            .eq('user_id', userId)
-            .gte('created_at', start)
-            .order('created_at', { ascending: false })
-        );
+        const { data: callsData } = await supabase
+          .from('calls')
+          .select('id, created_at, duration, phone, status')
+          .eq('user_id', user.id)
+          .gte('created_at', start)
+          .order('created_at', { ascending: false });
 
         const callsTimestamps = (callsData || []).map(r => r.created_at);
         setLabels(buildLabels(callsRange));
@@ -290,7 +283,7 @@ const Dashboard = () => {
     };
     
     fetchCallsChart();
-  }, [userId, callsRange]);
+  }, [callsRange]);
 
 
   if (isLoading.dashboard) {

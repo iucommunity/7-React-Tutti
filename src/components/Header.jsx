@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import Button from './base/Button';
 import { useAuth } from '../contexts/AuthContext';
-import { useSubscription } from '../hooks/useSubscription';
+import { useSubscription } from '../contexts/SubscriptionContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, HelpCircle, Phone, CreditCard, BarChart3, Users, Settings, Zap } from 'lucide-react';
 import SubscriptionStatus from './SubscriptionStatus';

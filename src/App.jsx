@@ -12,54 +12,29 @@ import Login from './pages/auth/Login.jsx';
 import Signup from './pages/auth/Signup.jsx';
 import { AuthProvider, useAuth } from './contexts/AuthContext.jsx';
 import { DataProvider, useData } from './contexts/DataContext.jsx';
+import { SubscriptionProvider } from './contexts/SubscriptionContext.jsx';
 import StripeProvider from './components/stripe/StripeProvider';
 
 function AppContent() {
   const { user, loading } = useAuth();
-  const { fetchDashboardData, fetchOrdersData } = useData();
   const navigate = useNavigate();
 
   useEffect(() => {
-    console.log('App navigation effect - loading:', loading, 'user:', user?.email, 'path:', window.location.pathname);
-    
     if (!loading) {
       if (!user) {
-        // Only navigate to login if not already there
+        // Redirect to login if not already there
         if (window.location.pathname !== '/login' && window.location.pathname !== '/signup') {
-          console.log('No user, navigating to login');
           navigate('/login');
         }
       } else {
-        // Only navigate to dashboard if not already on a protected route
-        const protectedRoutes = ['/dashboard', '/restaurant-settings', '/menu-management', '/orders', '/billing', '/support'];
+        // Redirect to dashboard if on login/signup or root
         const currentPath = window.location.pathname;
         if (currentPath === '/' || currentPath === '/login' || currentPath === '/signup') {
-          console.log('User authenticated, navigating to dashboard');
           navigate('/dashboard');
-        }
-        
-        // Preload data for common routes
-        if (user?.id) {
-          console.log('Preloading data for user:', user.id);
-          // Preload dashboard data
-          fetchDashboardData(user.id);
-          // Preload orders data for today
-          const today = new Date();
-          const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-          const endOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59);
-          fetchOrdersData(user.id, { start: startOfDay, end: endOfDay });
         }
       }
     }
-  }, [user, loading, navigate]);
-
-  // Additional effect to handle immediate sign out
-  useEffect(() => {
-    if (!loading && !user && window.location.pathname !== '/login' && window.location.pathname !== '/signup') {
-      console.log('Immediate redirect to login due to no user');
-      navigate('/login');
-    }
-  }, [user, loading, navigate]);
+  }, [user, loading]);
 
   if (loading) {
     return (
@@ -107,7 +82,9 @@ function App() {
     <StripeProvider>
       <AuthProvider>
         <DataProvider>
-          <AppContent />
+          <SubscriptionProvider>
+            <AppContent />
+          </SubscriptionProvider>
         </DataProvider>
       </AuthProvider>
     </StripeProvider>

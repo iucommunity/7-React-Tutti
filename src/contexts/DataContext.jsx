@@ -1,5 +1,4 @@
 import React, { createContext, useContext, useState, useCallback, useRef } from 'react';
-import { requestQueue } from '../utils/requestQueue';
 import { supabase } from '../supabaseClient';
 
 const DataContext = createContext({});
@@ -82,41 +81,33 @@ export const DataProvider = ({ children }) => {
       monthAgo.setDate(monthAgo.getDate() - 30);
       const monthAgoISO = monthAgo.toISOString();
 
-      // Execute all queries through request queue
+      // Execute all queries directly
       const [
         callsCountRes, 
         customersCountRes, 
         callsDurationRes, 
         aiStatusRes
       ] = await Promise.all([
-        requestQueue.add(() =>
-          supabase
-            .from('calls')
-            .select('id', { count: 'exact', head: true })
-            .eq('user_id', userId)
-            .gte('created_at', monthAgoISO)
-        ),
-        requestQueue.add(() =>
-          supabase
-            .from('customers')
-            .select('id', { count: 'exact', head: true })
-            .eq('user_id', userId)
-            .gte('created_at', monthAgoISO)
-        ),
-        requestQueue.add(() =>
-          supabase
-            .from('calls')
-            .select('duration')
-            .eq('user_id', userId)
-            .gte('created_at', monthAgoISO)
-        ),
-        requestQueue.add(() =>
-          supabase
-            .from('ai_phones')
-            .select('status')
-            .eq('user_id', userId)
-            .limit(1)
-        )
+        supabase
+          .from('calls')
+          .select('id', { count: 'exact', head: true })
+          .eq('user_id', userId)
+          .gte('created_at', monthAgoISO),
+        supabase
+          .from('customers')
+          .select('id', { count: 'exact', head: true })
+          .eq('user_id', userId)
+          .gte('created_at', monthAgoISO),
+        supabase
+          .from('calls')
+          .select('duration')
+          .eq('user_id', userId)
+          .gte('created_at', monthAgoISO),
+        supabase
+          .from('ai_phones')
+          .select('status')
+          .eq('user_id', userId)
+          .limit(1)
       ]);
 
       const newData = {
@@ -166,22 +157,20 @@ export const DataProvider = ({ children }) => {
       console.log('Fetching orders data...');
       
       // Single optimized query to get all orders data with customer info
-      const { data: ordersData, error: ordersError } = await requestQueue.add(() =>
-        supabase
-          .from('orders')
-          .select(`
-            *,
-            customers!inner (
-              id,
-              customer_name,
-              customer_phone
-            )
-          `)
-          .eq('user_id', userId)
-          .gte('created_at', dateRange.start.toISOString())
-          .lte('created_at', dateRange.end.toISOString())
-          .order('created_at', { ascending: false })
-      );
+      const { data: ordersData, error: ordersError } = await supabase
+        .from('orders')
+        .select(`
+          *,
+          customers!inner (
+            id,
+            customer_name,
+            customer_phone
+          )
+        `)
+        .eq('user_id', userId)
+        .gte('created_at', dateRange.start.toISOString())
+        .lte('created_at', dateRange.end.toISOString())
+        .order('created_at', { ascending: false });
 
       if (ordersError) {
         console.error('Error fetching orders:', ordersError);
@@ -189,12 +178,10 @@ export const DataProvider = ({ children }) => {
       }
 
       // Fetch customers separately
-      const { data: customersData } = await requestQueue.add(() =>
-        supabase
-          .from('customers')
-          .select('id')
-          .eq('user_id', userId)
-      );
+      const { data: customersData } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', userId);
 
       // Process data
       const completedOrders = ordersData?.filter(o => o.status === 'completed') || [];

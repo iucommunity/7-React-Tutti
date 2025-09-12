@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useSubscription } from '../hooks/useSubscription';
+import { useSubscription } from '../contexts/SubscriptionContext';
 import { motion } from 'framer-motion';
 import { CheckCircle, XCircle } from 'lucide-react';
 

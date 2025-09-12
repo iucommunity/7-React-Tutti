@@ -16,7 +16,7 @@ import {
 import StripeProvider from '../components/stripe/StripeProvider';
 import PaymentForm from '../components/stripe/PaymentForm';
 import { SUBSCRIPTION_PLANS, formatAmount } from '../config/stripe';
-import { useSubscription } from '../hooks/useSubscription';
+import { useSubscription } from '../contexts/SubscriptionContext';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../supabaseClient';
 

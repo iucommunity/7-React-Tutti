@@ -1,8 +1,10 @@
-import { useState, useEffect } from 'react';
-import { useAuth } from '../contexts/AuthContext';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import { useAuth } from './AuthContext';
 import { supabase } from '../supabaseClient';
 
-export const useSubscription = () => {
+const SubscriptionContext = createContext({});
+
+export const SubscriptionProvider = ({ children }) => {
   const { user } = useAuth();
   const [subscription, setSubscription] = useState(null);
   const [aiPhone, setAiPhone] = useState(null);
@@ -47,37 +49,8 @@ export const useSubscription = () => {
     return aiPhone?.minutes || 0;
   };
 
-  // Fetch ai_phones data
-  const fetchAiPhone = async () => {
-    if (!user) return;
-
-    try {
-      const { data, error: fetchError } = await supabase
-        .from('ai_phones')
-        .select('*')
-        .eq('user_id', user.id)
-        .single();
-
-      if (fetchError) {
-        // If it's a permission error or no rows, set aiPhone to null
-        if (fetchError.code === 'PGRST116' || fetchError.message.includes('permission') || fetchError.message.includes('406')) {
-          setAiPhone(null);
-          return;
-        }
-        console.warn('Error fetching ai_phones:', fetchError);
-        setAiPhone(null);
-        return;
-      }
-
-      setAiPhone(data);
-    } catch (err) {
-      console.warn('Error fetching ai_phones:', err);
-      setAiPhone(null);
-    }
-  };
-
   // Fetch subscription data
-  const fetchSubscription = async () => {
+  const fetchSubscription = useCallback(async () => {
     if (!user) {
       setSubscription(null);
       setAiPhone(null);
@@ -152,10 +125,10 @@ export const useSubscription = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [user]);
 
   // Process payment success with retry mechanism
-  const processPaymentSuccess = async (paymentIntent) => {
+  const processPaymentSuccess = useCallback(async (paymentIntent) => {
     try {
       // Retry fetching subscription data until it's updated (max 5 attempts)
       let attempts = 0;
@@ -198,10 +171,10 @@ export const useSubscription = () => {
     } catch (err) {
       return { success: false, error: err.message };
     }
-  };
+  }, [user, fetchSubscription]);
 
   // Cancel subscription
-  const cancelSubscription = async () => {
+  const cancelSubscription = useCallback(async () => {
     if (!user) return { success: false, error: 'Not authenticated' };
 
     try {
@@ -237,25 +210,25 @@ export const useSubscription = () => {
     } catch (err) {
       return { success: false, error: err.message };
     }
-  };
+  }, [user, fetchSubscription]);
 
   // Refresh subscription data
-  const refreshSubscription = async () => {
+  const refreshSubscription = useCallback(async () => {
     await fetchSubscription();
-  };
+  }, [fetchSubscription]);
 
   // Force refresh subscription data (for immediate updates)
-  const forceRefreshSubscription = async () => {
+  const forceRefreshSubscription = useCallback(async () => {
     setIsLoading(true);
     await fetchSubscription();
-  };
+  }, [fetchSubscription]);
 
-  // Effect to fetch subscription when user changes
+  // Fetch subscription data when user changes
   useEffect(() => {
     fetchSubscription();
-  }, [user]);
+  }, [fetchSubscription]);
 
-  return {
+  const value = useMemo(() => ({
     subscription,
     aiPhone,
     isLoading,
@@ -269,6 +242,29 @@ export const useSubscription = () => {
     refreshSubscription,
     forceRefreshSubscription,
     fetchSubscription,
-  };
+  }), [
+    subscription,
+    aiPhone,
+    isLoading,
+    error,
+    processPaymentSuccess,
+    cancelSubscription,
+    refreshSubscription,
+    forceRefreshSubscription,
+    fetchSubscription
+  ]);
+
+  return (
+    <SubscriptionContext.Provider value={value}>
+      {children}
+    </SubscriptionContext.Provider>
+  );
 };
 
+export const useSubscription = () => {
+  const context = useContext(SubscriptionContext);
+  if (!context) {
+    throw new Error('useSubscription must be used within a SubscriptionProvider');
+  }
+  return context;
+};

@@ -7,7 +7,6 @@ import Alert from '../components/base/Alert';
 import { supabase } from '../supabaseClient';
 import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
-import { requestQueue } from '../utils/requestQueue';
 
 const MenuManagement = () => {
   const { user } = useAuth();

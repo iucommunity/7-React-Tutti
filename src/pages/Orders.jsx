@@ -5,7 +5,6 @@ import Button from '../components/base/Button';
 import Alert from '../components/base/Alert';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
-import { requestQueue } from '../utils/requestQueue';
 import { 
   LineChart, 
   Line, 
@@ -307,28 +306,21 @@ const Orders = () => {
       abortControllerRef.current = abortController;
       
       // Single optimized query to get all orders data with customer info
-      const { data: ordersData, error: ordersError } = await requestQueue.add(() => {
-        // Check if request was aborted
-        if (abortController.signal.aborted) {
-          throw new Error('Request aborted');
-        }
-        
-        return supabase
-          .from('orders')
-          .select(`
-            *,
-            customers!inner (
-              id,
-              customer_name,
-              customer_phone
-            )
-          `)
-          .eq('user_id', user.id)
-          .gte('created_at', dateRange.start.toISOString())
-          .lte('created_at', dateRange.end.toISOString())
-          .order('created_at', { ascending: false })
-          .abortSignal(abortController.signal);
-      });
+      const { data: ordersData, error: ordersError } = await supabase
+        .from('orders')
+        .select(`
+          *,
+          customers!inner (
+            id,
+            customer_name,
+            customer_phone
+          )
+        `)
+        .eq('user_id', user.id)
+        .gte('created_at', dateRange.start.toISOString())
+        .lte('created_at', dateRange.end.toISOString())
+        .order('created_at', { ascending: false })
+        .abortSignal(abortController.signal);
 
       if (ordersError) {
         console.error('Error fetching orders:', ordersError);
