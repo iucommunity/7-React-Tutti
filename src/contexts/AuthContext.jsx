@@ -164,58 +164,65 @@ export const AuthProvider = ({ children }) => {
     const initializeAuth = async () => {
       setLoading(true);
       console.log('Initializing auth...');
-      
-      try {
-        // Get initial session
-        const { data: { session }, error } = await supabase.auth.getSession();
-        
-        if (error) {
-          console.error('Error getting session:', error);
-          setError(error.message);
-        } else {
-          console.log('Initial session:', session?.user?.email || 'No user');
-          setUser(session?.user || null);
-          authCache.current = { user: session?.user || null, timestamp: Date.now(), ttl: 30000 };
-        }
-      } catch (err) {
-        console.error('Auth initialization error:', err);
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
+      await throttledAuthCheck();
     };
 
     initializeAuth();
 
-    // Set up auth state change listener - simplified for production
+    // Listen for auth recovery events
+    const handleAuthRecovery = (event) => {
+      console.log('Auth recovery event received:', event.detail);
+      recoverAuth();
+    };
+
+    window.addEventListener('auth-recovery-needed', handleAuthRecovery);
+
+    // Set up auth state change listener - only once
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
         console.log('Auth state changed:', event, session?.user?.email);
         
         if (event === 'SIGNED_OUT') {
-          console.log('User signed out');
-          setUser(null);
-          setRestaurantData(null);
-          authCache.current = { user: null, timestamp: Date.now(), ttl: 0 };
-          requestQueue.clear();
+          // Only clear state if this is a legitimate sign out, not due to rate limiting
+          console.log('SIGNED_OUT event - checking if legitimate...');
+          // Add a small delay to check if this is due to rate limiting
+          setTimeout(() => {
+            // If we still have a valid session after delay, don't clear state
+            supabase.auth.getSession().then(({ data: { session: currentSession } }) => {
+              if (!currentSession) {
+                console.log('Confirmed sign out - clearing state');
+                setUser(null);
+                setRestaurantData(null);
+                authCache.current = { user: null, timestamp: Date.now(), ttl: 0 };
+                requestQueue.clear(); // Clear all pending requests
+              } else {
+                console.log('Session still valid - ignoring SIGNED_OUT event');
+              }
+            });
+          }, 1000);
           setLoading(false);
         } else if (event === 'SIGNED_IN') {
-          console.log('User signed in:', session?.user?.email);
+          // Immediate response for SIGNED_IN events
+          console.log('SIGNED_IN event detected, setting user:', session?.user?.email);
           setUser(session?.user || null);
           authCache.current = { user: session?.user || null, timestamp: Date.now(), ttl: 30000 };
           setLoading(false);
+          // Note: Restaurant data will be fetched separately when needed by pages
         } else if (event === 'TOKEN_REFRESHED') {
+          // Handle token refresh without creating new throttled functions
           console.log('Token refreshed for user:', session?.user?.email);
           setUser(session?.user || null);
           authCache.current = { user: session?.user || null, timestamp: Date.now(), ttl: 30000 };
+          setLoading(false);
         }
       }
     );
 
     return () => {
       subscription.unsubscribe();
+      window.removeEventListener('auth-recovery-needed', handleAuthRecovery);
     };
-  }, []);
+  }, [recoverAuth]); // Add recoverAuth dependency
 
   // Periodic auth check (less frequent) - only run once
   useEffect(() => {

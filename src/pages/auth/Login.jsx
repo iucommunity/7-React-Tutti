@@ -35,8 +35,13 @@ const Login = () => {
         console.log('Login successful:', data.user.email);
         setMessage('Login successful! Redirecting...');
         
-        // Navigate immediately - the auth context will handle the state
-        navigate('/dashboard');
+        // Force refresh the auth context and then navigate
+        setTimeout(async () => {
+          console.log('Refreshing auth context...');
+          await refreshAuth();
+          console.log('Attempting to navigate to dashboard...');
+          navigate('/dashboard');
+        }, 1000);
       }
     } catch (error) {
       console.error('Login error:', error);
