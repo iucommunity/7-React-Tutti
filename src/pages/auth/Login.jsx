@@ -92,9 +92,9 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen w-full flex bg-gray-100">
+    <div className="min-h-screen w-full flex flex-col lg:flex-row bg-gray-100">
       {/* Left side content */}
-      <div className="hidden lg:flex w-1/2 items-center justify-center p-12 bg-white">
+      <div className="hidden lg:flex w-1/2 items-center justify-center p-8 lg:p-12 bg-white">
         <div className="max-w-md space-y-6">
           <div className="flex items-center space-x-2">
             {/* Placeholder for logo */}
@@ -132,10 +132,10 @@ const Login = () => {
       </div>
 
       {/* Right side login form */}
-      <div className="flex flex-1 items-center justify-center p-6 lg:p-12">
-        <div className="w-full max-w-md bg-white rounded-lg shadow-md p-8">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-3xl font-bold text-gray-900">Welcome back</h2>
+      <div className="flex flex-1 items-center justify-center p-4 sm:p-6 lg:p-12">
+        <div className="w-full max-w-md bg-white rounded-lg shadow-md p-6 sm:p-8">
+          <div className="flex justify-between items-center mb-4 sm:mb-6">
+            <h2 className="text-2xl sm:text-3xl font-bold text-gray-900">Welcome back</h2>
           </div>
 
           <div className="space-y-4">

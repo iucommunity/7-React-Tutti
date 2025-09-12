@@ -513,18 +513,18 @@ const MenuManagement = () => {
 
   return (
     <>
-      <div className="flex flex-col m-6 space-y-6">
+      <div className="flex flex-col m-3 sm:m-6 space-y-4 sm:space-y-6">
         {/* Header */}
         <div className="animate-slideInTop">
-          <h1 className="text-2xl font-bold text-textDark">Menu Management</h1>
-              </div>
+          <h1 className="text-xl sm:text-2xl font-bold text-textDark">Menu Management</h1>
+        </div>
 
         {/* Main Content Row: Categories and Menu Items */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
           {/* Categories Section */}
           <SettingsCard title="Food Categories" className="animate-fadeInUp delay-100">
             <div className="flex justify-end mb-4">
-              <Button variant="primary" onClick={handleAddCategory}>
+              <Button variant="primary" onClick={handleAddCategory} size="sm">
                 Add Category
               </Button>
             </div>
@@ -606,6 +606,7 @@ const MenuManagement = () => {
                 variant="primary" 
                 onClick={handleAddMenuItem} 
                 disabled={!selectedCategory}
+                size="sm"
               >
                 Add Menu Item
               </Button>

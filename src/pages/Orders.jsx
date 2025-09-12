@@ -614,35 +614,39 @@ const Orders = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-8">
         {/* Header */}
         <motion.div 
-          className="mb-8"
+          className="mb-6 sm:mb-8"
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <h1 className="text-4xl font-bold text-gray-900 mb-2">Orders Dashboard</h1>
-              <p className="text-gray-600 text-lg">Monitor and manage your restaurant orders</p>
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 mb-2">Orders Dashboard</h1>
+              <p className="text-gray-600 text-sm sm:text-lg">Monitor and manage your restaurant orders</p>
             </div>
-            <div className="flex items-center space-x-4">
+            <div className="flex items-center space-x-2 sm:space-x-4">
               <Button 
                 variant="outlineSecondary" 
                 onClick={handleRefresh}
                 disabled={isFetching}
-                className="flex items-center space-x-2"
+                className="flex items-center space-x-2 text-xs sm:text-sm"
+                size="sm"
               >
-                <RefreshCw className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`} />
-                <span>{isFetching ? 'Refreshing...' : 'Refresh'}</span>
+                <RefreshCw className={`h-3 w-3 sm:h-4 sm:w-4 ${isFetching ? 'animate-spin' : ''}`} />
+                <span className="hidden sm:inline">{isFetching ? 'Refreshing...' : 'Refresh'}</span>
+                <span className="sm:hidden">{isFetching ? '...' : '↻'}</span>
               </Button>
               <Button 
                 variant="primary" 
-                className="flex items-center space-x-2"
+                className="flex items-center space-x-2 text-xs sm:text-sm"
+                size="sm"
               >
-                <Download className="h-4 w-4" />
-                <span>Export</span>
+                <Download className="h-3 w-3 sm:h-4 sm:w-4" />
+                <span className="hidden sm:inline">Export</span>
+                <span className="sm:hidden">↓</span>
               </Button>
             </div>
           </div>
@@ -650,23 +654,25 @@ const Orders = () => {
 
         {/* Time Period Filter */}
         <motion.div 
-          className="mb-8"
+          className="mb-6 sm:mb-8"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.1 }}
         >
-          <SettingsCard className="p-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-4">
-                <Calendar className="h-5 w-5 text-gray-500" />
-                <span className="text-sm font-medium text-gray-700">Time Period:</span>
+          <SettingsCard className="p-4 sm:p-6">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="flex flex-col sm:flex-row sm:items-center space-y-3 sm:space-y-0 sm:space-x-4">
+                <div className="flex items-center space-x-2">
+                  <Calendar className="h-4 w-4 sm:h-5 sm:w-5 text-gray-500" />
+                  <span className="text-xs sm:text-sm font-medium text-gray-700">Time Period:</span>
+                </div>
                 <div className="flex space-x-2">
                   {['month', 'week', 'today'].map((period) => (
                     <button
                       key={period}
                       onClick={() => setTimePeriod(period)}
                       disabled={isFetching}
-                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 flex items-center space-x-2 ${
+                      className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200 flex items-center space-x-1 sm:space-x-2 ${
                         timePeriod === period
                           ? 'bg-primary text-white shadow-md'
                           : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
@@ -675,12 +681,12 @@ const Orders = () => {
                       {isFetching && timePeriod === period && (
                         <RefreshCw className="h-3 w-3 animate-spin" />
                       )}
-                      <span>{period === 'today' ? 'Today' : period === 'week' ? 'This Week' : 'This Month'}</span>
+                      <span>{period === 'today' ? 'Today' : period === 'week' ? 'Week' : 'Month'}</span>
                     </button>
                   ))}
                 </div>
               </div>
-              <div className="text-sm text-gray-500">
+              <div className="text-xs sm:text-sm text-gray-500">
                 {format(dateRange.start, 'MMM dd')} - {format(dateRange.end, 'MMM dd, yyyy')}
               </div>
             </div>
@@ -688,7 +694,7 @@ const Orders = () => {
         </motion.div>
 
         {/* Statistics Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
           {[
             { 
               title: 'Total Orders', 
@@ -729,27 +735,27 @@ const Orders = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.1 + index * 0.1 }}
             >
-              <SettingsCard className="p-6 hover:shadow-lg transition-shadow duration-300">
+              <SettingsCard className="p-4 sm:p-6 hover:shadow-lg transition-shadow duration-300">
                 <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-gray-600 mb-1">{stat.title}</p>
-                    <p className="text-3xl font-bold text-gray-900">{stat.value}</p>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs sm:text-sm font-medium text-gray-600 mb-1">{stat.title}</p>
+                    <p className="text-2xl sm:text-3xl font-bold text-gray-900">{stat.value}</p>
                     <div className="flex items-center mt-2">
                       {stat.trend === 'up' ? (
-                        <TrendingUp className="h-4 w-4 text-green-500 mr-1" />
+                        <TrendingUp className="h-3 w-3 sm:h-4 sm:w-4 text-green-500 mr-1" />
                       ) : (
-                        <TrendingDown className="h-4 w-4 text-red-500 mr-1" />
+                        <TrendingDown className="h-3 w-3 sm:h-4 sm:w-4 text-red-500 mr-1" />
                       )}
-                      <span className={`text-sm font-medium ${
+                      <span className={`text-xs sm:text-sm font-medium ${
                         stat.trend === 'up' ? 'text-green-600' : 'text-red-600'
                       }`}>
                         {stat.change}
                       </span>
-                      <span className="text-sm text-gray-500 ml-1">vs last period</span>
+                      <span className="text-xs sm:text-sm text-gray-500 ml-1 hidden sm:inline">vs last period</span>
                     </div>
                   </div>
-                  <div className={`p-3 rounded-full bg-${stat.color}-100`}>
-                    <stat.icon className={`h-6 w-6 text-${stat.color}-600`} />
+                  <div className={`p-2 sm:p-3 rounded-full bg-${stat.color}-100 flex-shrink-0`}>
+                    <stat.icon className={`h-5 w-5 sm:h-6 sm:w-6 text-${stat.color}-600`} />
                   </div>
                 </div>
               </SettingsCard>
@@ -758,37 +764,37 @@ const Orders = () => {
         </div>
 
         {/* Charts Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6 sm:mb-8">
           {/* Orders Trend Chart */}
           <motion.div
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.5, delay: 0.3 }}
           >
-            <SettingsCard className="p-6">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-lg font-semibold text-gray-900">Orders Trend</h3>
-                <div className="flex items-center space-x-4 text-sm">
+            <SettingsCard className="p-4 sm:p-6">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-6 gap-3">
+                <h3 className="text-base sm:text-lg font-semibold text-gray-900">Orders Trend</h3>
+                <div className="flex items-center space-x-3 sm:space-x-4 text-xs sm:text-sm">
                   <div className="flex items-center">
-                    <div className="w-3 h-3 bg-blue-500 rounded-full mr-2"></div>
+                    <div className="w-2 h-2 sm:w-3 sm:h-3 bg-blue-500 rounded-full mr-1 sm:mr-2"></div>
                     <span className="text-gray-600">Orders</span>
                   </div>
                   <div className="flex items-center">
-                    <div className="w-3 h-3 bg-green-500 rounded-full mr-2"></div>
+                    <div className="w-2 h-2 sm:w-3 sm:h-3 bg-green-500 rounded-full mr-1 sm:mr-2"></div>
                     <span className="text-gray-600">Revenue</span>
                   </div>
                 </div>
               </div>
               {chartData.length === 0 || chartData.every(item => item.orders === 0) ? (
-                <div className="flex items-center justify-center h-[300px] text-gray-500">
+                <div className="flex items-center justify-center h-[200px] sm:h-[300px] text-gray-500">
                   <div className="text-center">
-                    <div className="text-4xl mb-2">📊</div>
-                    <p className="text-lg font-medium">No order data available</p>
-                    <p className="text-sm">Orders will appear here once you start receiving them</p>
+                    <div className="text-2xl sm:text-4xl mb-2">📊</div>
+                    <p className="text-sm sm:text-lg font-medium">No order data available</p>
+                    <p className="text-xs sm:text-sm">Orders will appear here once you start receiving them</p>
                   </div>
                 </div>
               ) : (
-                <ResponsiveContainer width="100%" height={300}>
+                <ResponsiveContainer width="100%" height={200}>
                   <AreaChart data={chartData}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                     <XAxis dataKey="date" stroke="#666" />
@@ -829,9 +835,9 @@ const Orders = () => {
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.5, delay: 0.4 }}
           >
-            <SettingsCard className="p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-6">Order Status Distribution</h3>
-              <ResponsiveContainer width="100%" height={300}>
+            <SettingsCard className="p-4 sm:p-6">
+              <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-4 sm:mb-6">Order Status Distribution</h3>
+              <ResponsiveContainer width="100%" height={200}>
                 <PieChart>
                   <Pie
                     data={orderStatusData}

@@ -4,14 +4,15 @@ import Button from './base/Button';
 import { useAuth } from '../contexts/AuthContext';
 import { useSubscription } from '../contexts/SubscriptionContext';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, HelpCircle, Phone, CreditCard, BarChart3, Users, Settings, Zap } from 'lucide-react';
+import { X, HelpCircle, Phone, CreditCard, BarChart3, Users, Settings, Zap, Menu, Search } from 'lucide-react';
 import SubscriptionStatus from './SubscriptionStatus';
 
-const Header = () => {
+const Header = ({ onMenuToggle, isSidebarOpen }) => {
   const location = useLocation();
   const { signOut } = useAuth();
   const { subscription, aiPhone } = useSubscription();
   const [showHelpDialog, setShowHelpDialog] = useState(false);
+  const [showSearch, setShowSearch] = useState(false);
 
   const handleLogout = async () => {
     console.log('Logout button clicked');
@@ -26,38 +27,75 @@ const Header = () => {
   const renderHeaderContent = () => {
     const isBillingPage = location.pathname === '/billing';
     
-      return (
-        <header className="flex items-center justify-between p-4 border-b border-gray-200 bg-cardBg animate-slideInTop">
-          <div className="relative flex-1 max-w-md mr-4">
-            <input
-              type="text"
-            placeholder={isBillingPage ? "Search settings..." : "Search calls, orders, menu..."}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary transition duration-300 ease-in-out"
-            />
-            <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">🔍</span>
-          </div>
+    return (
+      <header className="flex items-center justify-between p-3 sm:p-4 border-b border-gray-200 bg-cardBg animate-slideInTop">
+        {/* Mobile menu button */}
+        <div className="flex items-center space-x-3 lg:hidden">
+          <button
+            onClick={onMenuToggle}
+            className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
+          >
+            <Menu className="h-5 w-5 text-gray-600" />
+          </button>
+        </div>
 
-          <div className="flex space-x-3 items-center">
-            <SubscriptionStatus key={`subscription-${subscription?.id || 'none'}-${aiPhone?.minutes || 0}`} />
-            <Button 
-              variant="outlineSecondary" 
-              className="text-sm"
-              onClick={() => setShowHelpDialog(true)}
-            >
-              Help
-            </Button>
-            {!isBillingPage && (
-              <Button variant="outlinePrimary" className="text-sm">📞 Get AI Number</Button>
-            )}
+        {/* Search bar - responsive */}
+        <div className="flex-1 max-w-md mx-2 sm:mx-4">
+          {showSearch || window.innerWidth >= 640 ? (
+            <div className="relative">
+              <input
+                type="text"
+                placeholder={isBillingPage ? "Search settings..." : "Search calls, orders, menu..."}
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary transition duration-300 ease-in-out text-sm"
+              />
+              <Search className="absolute inset-y-0 left-0 flex items-center pl-3 h-5 w-5 text-gray-400" />
+            </div>
+          ) : (
             <button
-              onClick={handleLogout}
-              className="px-4 py-2 bg-danger text-white rounded-lg text-sm font-medium hover:bg-red-700 transition duration-300 ease-in-out"
+              onClick={() => setShowSearch(true)}
+              className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
             >
-              Logout
+              <Search className="h-5 w-5 text-gray-600" />
             </button>
+          )}
+        </div>
+
+        {/* Right side actions - responsive */}
+        <div className="flex items-center space-x-2 sm:space-x-3">
+          {/* Subscription status - hidden on mobile */}
+          <div className="hidden sm:block">
+            <SubscriptionStatus key={`subscription-${subscription?.id || 'none'}-${aiPhone?.minutes || 0}`} />
           </div>
-        </header>
-      );
+          
+          {/* Help button - responsive text */}
+          <Button 
+            variant="outlineSecondary" 
+            className="text-xs sm:text-sm px-2 sm:px-3"
+            onClick={() => setShowHelpDialog(true)}
+          >
+            <span className="hidden sm:inline">Help</span>
+            <HelpCircle className="h-4 w-4 sm:hidden" />
+          </Button>
+          
+          {/* Get AI Number button - responsive */}
+          {!isBillingPage && (
+            <Button variant="outlinePrimary" className="text-xs sm:text-sm px-2 sm:px-3">
+              <span className="hidden sm:inline">📞 Get AI Number</span>
+              <Phone className="h-4 w-4 sm:hidden" />
+            </Button>
+          )}
+          
+          {/* Logout button - responsive */}
+          <button
+            onClick={handleLogout}
+            className="px-2 sm:px-4 py-2 bg-danger text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-red-700 transition duration-300 ease-in-out"
+          >
+            <span className="hidden sm:inline">Logout</span>
+            <span className="sm:hidden">Exit</span>
+          </button>
+        </div>
+      </header>
+    );
   };
 
   return (

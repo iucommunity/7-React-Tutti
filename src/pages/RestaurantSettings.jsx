@@ -642,21 +642,21 @@ const RestaurantSettings = () => {
 
   return (
     <>
-      <div className="flex flex-col m-6 space-y-6">
+      <div className="flex flex-col m-3 sm:m-6 space-y-4 sm:space-y-6">
         {/* Restaurant Profile */}
         <SettingsCard title="Restaurant Profile" className="animate-slideInTop">
           <div className="flex justify-end mb-4">
             {isEditing ? (
-              <div className="flex space-x-4">
-                <Button variant="outlineSecondary" onClick={handleCancelEdit}>Cancel</Button>
-                <Button variant="primary" onClick={confirmSaveProfile}>Save Changes</Button>
+              <div className="flex space-x-2 sm:space-x-4">
+                <Button variant="outlineSecondary" onClick={handleCancelEdit} size="sm">Cancel</Button>
+                <Button variant="primary" onClick={confirmSaveProfile} size="sm">Save Changes</Button>
               </div>
             ) : (
-              <Button variant="outlineSecondary" onClick={() => setIsEditing(true)}>Edit</Button>
+              <Button variant="outlineSecondary" onClick={() => setIsEditing(true)} size="sm">Edit</Button>
             )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 sm:gap-x-8 gap-y-4">
             <InputField 
               label="Restaurant Name" 
               value={restaurantData.restaurant_name}

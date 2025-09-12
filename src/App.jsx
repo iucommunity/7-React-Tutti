@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Routes, Route, useNavigate } from 'react-router-dom';
 import RestaurantSettings from './pages/RestaurantSettings.jsx';
 import MenuManagement from './pages/MenuManagement.jsx';
@@ -18,6 +18,7 @@ import StripeProvider from './components/stripe/StripeProvider';
 function AppContent() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   useEffect(() => {
     if (!loading) {
@@ -57,10 +58,16 @@ function AppContent() {
           <Route path="*" element={<Login />} /> {/* Redirect unauthenticated users to login */}
         </Routes>
       ) : (
-        <div className="flex flex-col lg:flex-row w-full">
-          <Sidebar />
-          <main className="flex-1 animate-fadeIn">
-            <Header />
+        <div className="flex flex-col lg:flex-row w-full h-screen">
+          <Sidebar 
+            isOpen={isSidebarOpen} 
+            onClose={() => setIsSidebarOpen(false)} 
+          />
+          <main className="flex-1 animate-fadeIn lg:ml-0 overflow-auto">
+            <Header 
+              onMenuToggle={() => setIsSidebarOpen(!isSidebarOpen)}
+              isSidebarOpen={isSidebarOpen}
+            />
             <Routes>
               <Route path="/" element={<Dashboard />} />
               <Route path="/dashboard" element={<Dashboard />} />

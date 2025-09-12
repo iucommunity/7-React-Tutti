@@ -137,17 +137,17 @@ const Support = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-8">
         {/* Header */}
         <motion.div 
-          className="mb-8"
+          className="mb-6 sm:mb-8"
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
         >
           <div className="text-center">
-            <h1 className="text-4xl font-bold text-gray-900 mb-4">Support Center</h1>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 mb-3 sm:mb-4">Support Center</h1>
+            <p className="text-sm sm:text-lg lg:text-xl text-gray-600 max-w-3xl mx-auto px-4">
               We're here to help you succeed with AI Orders. Get the support you need to grow your restaurant business.
             </p>
           </div>
@@ -155,25 +155,25 @@ const Support = () => {
 
         {/* Support Methods */}
         <motion.div 
-          className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12"
+          className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 mb-8 sm:mb-12"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.1 }}
         >
           {supportMethods.map((method, index) => (
-            <div key={method.title} className="bg-white rounded-xl shadow-soft p-6 hover:shadow-lg transition-shadow duration-300">
-              <div className={`w-12 h-12 ${method.color} rounded-lg flex items-center justify-center mb-4`}>
-                <method.icon className="h-6 w-6 text-white" />
+            <div key={method.title} className="bg-white rounded-xl shadow-soft p-4 sm:p-6 hover:shadow-lg transition-shadow duration-300">
+              <div className={`w-10 h-10 sm:w-12 sm:h-12 ${method.color} rounded-lg flex items-center justify-center mb-3 sm:mb-4`}>
+                <method.icon className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
               </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">{method.title}</h3>
-              <p className="text-gray-600 mb-3">{method.description}</p>
-              <div className="flex items-center text-sm text-gray-500 mb-4">
-                <Clock className="h-4 w-4 mr-2" />
+              <h3 className="text-lg sm:text-xl font-semibold text-gray-900 mb-2">{method.title}</h3>
+              <p className="text-sm sm:text-base text-gray-600 mb-3">{method.description}</p>
+              <div className="flex items-center text-xs sm:text-sm text-gray-500 mb-3 sm:mb-4">
+                <Clock className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
                 {method.availability}
               </div>
-              <button className="w-full bg-primary text-white py-2 px-4 rounded-lg hover:bg-primary/90 transition-colors duration-200 flex items-center justify-center">
+              <button className="w-full bg-primary text-white py-2 px-3 sm:px-4 rounded-lg hover:bg-primary/90 transition-colors duration-200 flex items-center justify-center text-sm sm:text-base">
                 {method.action}
-                <ArrowRight className="h-4 w-4 ml-2" />
+                <ArrowRight className="h-3 w-3 sm:h-4 sm:w-4 ml-1 sm:ml-2" />
               </button>
             </div>
           ))}

@@ -187,25 +187,24 @@ const Billing = () => {
         }
       `}</style>
       <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-6 sm:py-12">
         {/* Header Section */}
         <motion.div 
-          className="text-center mb-16"
+          className="text-center mb-8 sm:mb-16"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
         >
-          <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-gray-900 mb-3 sm:mb-4">
             Purchase AI Phone Minutes
           </h1>
-          <p className="text-xl text-gray-600 max-w-3xl mx-auto mb-8">
+          <p className="text-sm sm:text-lg lg:text-xl text-gray-600 max-w-3xl mx-auto mb-6 sm:mb-8 px-4">
             Add minutes to your AI phone ordering service. Buy more minutes anytime to keep your service running.
           </p>
-          
         </motion.div>
 
         {/* Pricing Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 mb-8 sm:mb-16">
           {plans.map((plan, index) => (
             <motion.div
               key={plan.id}
@@ -222,34 +221,34 @@ const Billing = () => {
                 </div>
               )}
               
-              <div className="p-8">
+              <div className="p-4 sm:p-6 lg:p-8">
                 {/* Plan Header */}
-                <div className="text-center mb-8">
-                  <div className={`inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-r ${
+                <div className="text-center mb-6 sm:mb-8">
+                  <div className={`inline-flex items-center justify-center w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-gradient-to-r ${
                     plan.id === 'beginner' ? 'from-blue-500 to-blue-600' :
                     plan.id === 'professional' ? 'from-purple-500 to-purple-600' :
                     'from-emerald-500 to-emerald-600'
-                  } text-white mb-4`}>
-                    {plan.id === 'beginner' ? <Users className="w-8 h-8" /> :
-                     plan.id === 'professional' ? <Star className="w-8 h-8" /> :
-                     <BarChart3 className="w-8 h-8" />}
+                  } text-white mb-3 sm:mb-4`}>
+                    {plan.id === 'beginner' ? <Users className="w-6 h-6 sm:w-8 sm:h-8" /> :
+                     plan.id === 'professional' ? <Star className="w-6 h-6 sm:w-8 sm:h-8" /> :
+                     <BarChart3 className="w-6 h-6 sm:w-8 sm:h-8" />}
                   </div>
-                  <h3 className="text-2xl font-bold text-gray-900 mb-2">{plan.name}</h3>
-                  <p className="text-gray-600 mb-6">{plan.description}</p>
+                  <h3 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900 mb-2">{plan.name}</h3>
+                  <p className="text-sm sm:text-base text-gray-600 mb-4 sm:mb-6">{plan.description}</p>
                   
                   {/* Price */}
-                  <div className="mb-6">
-                    <span className="text-5xl font-bold text-gray-900">{formatAmount(plan.amount)}</span>
-                    <span className="text-gray-600 ml-2">for {plan.minutes} minutes</span>
+                  <div className="mb-4 sm:mb-6">
+                    <span className="text-3xl sm:text-4xl lg:text-5xl font-bold text-gray-900">{formatAmount(plan.amount)}</span>
+                    <span className="text-sm sm:text-base text-gray-600 ml-2">for {plan.minutes} minutes</span>
                   </div>
                 </div>
 
                 {/* Features */}
-                <ul className="space-y-4 mb-8">
+                <ul className="space-y-3 sm:space-y-4 mb-6 sm:mb-8">
                   {plan.features.map((feature, featureIndex) => (
                     <li key={featureIndex} className="flex items-start">
-                      <Check className="w-5 h-5 text-green-500 mr-3 mt-0.5 flex-shrink-0" />
-                      <span className="text-gray-700">{feature}</span>
+                      <Check className="w-4 h-4 sm:w-5 sm:h-5 text-green-500 mr-2 sm:mr-3 mt-0.5 flex-shrink-0" />
+                      <span className="text-sm sm:text-base text-gray-700">{feature}</span>
                     </li>
                   ))}
                 </ul>
@@ -257,7 +256,7 @@ const Billing = () => {
                 {/* Subscribe Button */}
                 <Button
                   variant={plan.popular ? "primary" : "outlinePrimary"}
-                  className="w-full py-3 text-lg font-semibold"
+                  className="w-full py-2 sm:py-3 text-sm sm:text-lg font-semibold"
                   onClick={() => handleSubscribe(plan)}
                 >
                   {hasActiveSubscription ? `Add ${plan.minutes} Minutes` : 

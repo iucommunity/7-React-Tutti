@@ -300,136 +300,136 @@ const Dashboard = () => {
   }
 
   return (
-    <div className="animate-fadeInUp m-6 p-6 rounded-2xl shadow-medium">
-      <h2 className="text-3xl lg:text-4xl font-extrabold mb-6 text-textDark">Overview</h2>
+    <div className="animate-fadeInUp m-3 sm:m-6 p-4 sm:p-6 rounded-xl sm:rounded-2xl shadow-medium">
+      <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold mb-4 sm:mb-6 text-textDark">Overview</h2>
 
       {/* Metric Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
         {/* Total Calls */}
-        <div className="bg-cardBg p-6 rounded-xl shadow-soft animate-fadeInUp delay-100 flex flex-col justify-between">
+        <div className="bg-cardBg p-4 sm:p-6 rounded-xl shadow-soft animate-fadeInUp delay-100 flex flex-col justify-between">
           <div>
-            <h3 className="text-lg text-textMedium mb-2">Total Calls</h3>
-            <p className="text-textDark text-3xl font-bold">{isLoading.dashboard ? '—' : dashboardData.totalCalls}</p>
+            <h3 className="text-sm sm:text-lg text-textMedium mb-2">Total Calls</h3>
+            <p className="text-textDark text-2xl sm:text-3xl font-bold">{isLoading.dashboard ? '—' : dashboardData.totalCalls}</p>
           </div>
           <div className="flex items-center text-success mt-2">
             <span className="mr-1">📞</span>
-            <span className="text-sm">Last 30 days</span>
+            <span className="text-xs sm:text-sm">Last 30 days</span>
           </div>
         </div>
 
         {/* Total Customers */}
-        <div className="bg-cardBg p-6 rounded-xl shadow-soft animate-fadeInUp delay-200 flex flex-col justify-between">
+        <div className="bg-cardBg p-4 sm:p-6 rounded-xl shadow-soft animate-fadeInUp delay-200 flex flex-col justify-between">
           <div>
-            <h3 className="text-lg text-textMedium mb-2">Total Customers</h3>
-            <p className="text-textDark text-3xl font-bold">{isLoading.dashboard ? '—' : dashboardData.totalCustomers}</p>
+            <h3 className="text-sm sm:text-lg text-textMedium mb-2">Total Customers</h3>
+            <p className="text-textDark text-2xl sm:text-3xl font-bold">{isLoading.dashboard ? '—' : dashboardData.totalCustomers}</p>
           </div>
           <div className="flex items-center text-textMedium mt-2">
             <span className="mr-1">👤</span>
-            <span className="text-sm">Last 30 days</span>
+            <span className="text-xs sm:text-sm">Last 30 days</span>
           </div>
         </div>
 
         {/* Total Minutes */}
-        <div className="bg-cardBg p-6 rounded-xl shadow-soft animate-fadeInUp delay-300 flex flex-col justify-between">
+        <div className="bg-cardBg p-4 sm:p-6 rounded-xl shadow-soft animate-fadeInUp delay-300 flex flex-col justify-between">
           <div>
-            <h3 className="text-lg text-textMedium mb-2">Total Minutes</h3>
-            <p className="text-textDark text-3xl font-bold">{isLoading.dashboard ? '—' : formatSecondsAsMinutes(dashboardData.totalDurationSeconds)}</p>
+            <h3 className="text-sm sm:text-lg text-textMedium mb-2">Total Minutes</h3>
+            <p className="text-textDark text-2xl sm:text-3xl font-bold">{isLoading.dashboard ? '—' : formatSecondsAsMinutes(dashboardData.totalDurationSeconds)}</p>
           </div>
           <div className="flex items-center text-textMedium mt-2">
             <span className="mr-1">🕒</span>
-            <span className="text-sm">Last 30 days</span>
+            <span className="text-xs sm:text-sm">Last 30 days</span>
           </div>
         </div>
 
         {/* AI Number Status */}
-        <div className="bg-cardBg p-6 rounded-xl shadow-soft animate-fadeInUp delay-400 flex flex-col justify-between">
+        <div className="bg-cardBg p-4 sm:p-6 rounded-xl shadow-soft animate-fadeInUp delay-400 flex flex-col justify-between">
           <div>
-            <h3 className="text-lg text-textMedium mb-2">AI Number Status</h3>
-            <p className={`text-3xl font-bold ${dashboardData.aiNumberStatus === 'active' ? 'text-success' : 'text-danger'}`}>
+            <h3 className="text-sm sm:text-lg text-textMedium mb-2">AI Number Status</h3>
+            <p className={`text-2xl sm:text-3xl font-bold ${dashboardData.aiNumberStatus === 'active' ? 'text-success' : 'text-danger'}`}>
               {isLoading.dashboard ? '—' : (dashboardData.aiNumberStatus === 'active' ? 'Active' : 'Inactive')}
             </p>
           </div>
           <div className="flex items-center text-textMedium mt-2">
-            <span className="text-sm">Current</span>
+            <span className="text-xs sm:text-sm">Current</span>
           </div>
         </div>
       </div>
 
       {/* Chart Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-cardBg p-6 rounded-2xl shadow-soft animate-slideInLeft">
-          <div className="flex justify-between items-center mb-4">
-            <h3 className="text-xl font-bold text-textDark">Calls ({callsRange})</h3>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+        <div className="bg-cardBg p-4 sm:p-6 rounded-xl sm:rounded-2xl shadow-soft animate-slideInLeft">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-4 gap-3">
+            <h3 className="text-lg sm:text-xl font-bold text-textDark">Calls ({callsRange})</h3>
             <div className="flex space-x-2">
               <button 
                 onClick={() => setCallsRange('1d')} 
-                className={`px-4 py-2 text-sm rounded-lg ${callsRange === '1d' ? 'bg-primary text-white' : 'bg-gray-200 text-textMedium hover:bg-gray-300'}`}
+                className={`px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm rounded-lg ${callsRange === '1d' ? 'bg-primary text-white' : 'bg-gray-200 text-textMedium hover:bg-gray-300'}`}
               >
                 1d
               </button>
               <button 
                 onClick={() => setCallsRange('7d')} 
-                className={`px-4 py-2 text-sm rounded-lg ${callsRange === '7d' ? 'bg-primary text-white' : 'bg-gray-200 text-textMedium hover:bg-gray-300'}`}
+                className={`px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm rounded-lg ${callsRange === '7d' ? 'bg-primary text-white' : 'bg-gray-200 text-textMedium hover:bg-gray-300'}`}
               >
                 7d
               </button>
               <button 
                 onClick={() => setCallsRange('30d')} 
-                className={`px-4 py-2 text-sm rounded-lg ${callsRange === '30d' ? 'bg-primary text-white' : 'bg-gray-200 text-textMedium hover:bg-gray-300'}`}
+                className={`px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm rounded-lg ${callsRange === '30d' ? 'bg-primary text-white' : 'bg-gray-200 text-textMedium hover:bg-gray-300'}`}
               >
                 30d
               </button>
             </div>
           </div>
-          <div className="h-64">
+          <div className="h-48 sm:h-64">
             <Line data={callsData} options={chartOptions} />
           </div>
         </div>
         
-        <div className="bg-cardBg p-6 rounded-2xl shadow-soft animate-slideInRight">
-          <div className="flex justify-between items-center mb-4">
-            <h3 className="text-xl font-bold text-textDark">Recent Calls</h3>
+        <div className="bg-cardBg p-4 sm:p-6 rounded-xl sm:rounded-2xl shadow-soft animate-slideInRight">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-4 gap-3">
+            <h3 className="text-lg sm:text-xl font-bold text-textDark">Recent Calls</h3>
             <button 
               onClick={openAllCallsSidebar}
-              className="flex items-center space-x-2 px-4 py-2 text-sm rounded-lg bg-primary text-white hover:bg-primary/90 transition-colors"
+              className="flex items-center justify-center space-x-2 px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm rounded-lg bg-primary text-white hover:bg-primary/90 transition-colors"
             >
-              <Eye className="h-4 w-4" />
+              <Eye className="h-3 w-3 sm:h-4 sm:w-4" />
               <span>View All ({allCalls.length})</span>
             </button>
           </div>
           
           {recentCalls.length === 0 ? (
-            <div className="text-center py-8">
-              <Phone className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <p className="text-gray-500">No calls found for the selected period</p>
+            <div className="text-center py-6 sm:py-8">
+              <Phone className="h-8 w-8 sm:h-12 sm:w-12 text-gray-400 mx-auto mb-3 sm:mb-4" />
+              <p className="text-sm sm:text-base text-gray-500">No calls found for the selected period</p>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-3 sm:space-y-4">
               {recentCalls.map((call) => (
                 <motion.div 
                   key={call.id} 
-                  className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border hover:shadow-md transition-shadow duration-200"
+                  className="flex items-center justify-between p-3 sm:p-4 bg-gray-50 rounded-lg border hover:shadow-md transition-shadow duration-200"
                   whileHover={{ scale: 1.02 }}
                   transition={{ duration: 0.2 }}
                 >
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between mb-2">
-                      <h4 className="font-semibold text-gray-900">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-2 gap-1 sm:gap-0">
+                      <h4 className="font-semibold text-gray-900 text-sm sm:text-base truncate">
                         {call.phone || 'Unknown Number'}
                       </h4>
-                      <span className={`px-3 py-1 rounded-full text-xs font-medium border ${getCallStatusColor(call.status)}`}>
+                      <span className={`px-2 sm:px-3 py-1 rounded-full text-xs font-medium border ${getCallStatusColor(call.status)} self-start sm:self-auto`}>
                         {call.status || 'unknown'}
                       </span>
                     </div>
-                    <p className="text-sm text-gray-600 mb-1">
+                    <p className="text-xs sm:text-sm text-gray-600 mb-1">
                       Duration: {formatSecondsAsMinutes(call.duration)}
                     </p>
                     <p className="text-xs text-gray-500">
                       {getRelativeTime(call.created_at)}
                     </p>
                   </div>
-                  <div className="text-right ml-4">
-                    <p className="font-bold text-gray-900 text-lg">📞</p>
+                  <div className="text-right ml-2 sm:ml-4 flex-shrink-0">
+                    <p className="font-bold text-gray-900 text-sm sm:text-lg">📞</p>
                   </div>
                 </motion.div>
               ))}
@@ -453,66 +453,66 @@ const Dashboard = () => {
             
             {/* Sidebar */}
             <motion.div 
-              className="fixed right-0 top-0 h-full w-full max-w-4xl bg-white shadow-2xl z-50"
+              className="fixed right-0 top-0 h-full w-full max-w-sm sm:max-w-2xl lg:max-w-4xl bg-white shadow-2xl z-50"
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 25, stiffness: 200 }}
             >
               {/* Header */}
-              <div className="flex items-center justify-between p-6 border-b border-gray-200 bg-gray-50">
-                <div className="flex items-center">
-                  <h2 className="text-2xl font-bold text-gray-900">All Calls</h2>
-                  <span className="ml-3 px-3 py-1 bg-primary text-white rounded-full text-sm font-medium">
+              <div className="flex items-center justify-between p-4 sm:p-6 border-b border-gray-200 bg-gray-50">
+                <div className="flex items-center min-w-0 flex-1">
+                  <h2 className="text-lg sm:text-2xl font-bold text-gray-900 truncate">All Calls</h2>
+                  <span className="ml-2 sm:ml-3 px-2 sm:px-3 py-1 bg-primary text-white rounded-full text-xs sm:text-sm font-medium flex-shrink-0">
                     {allCalls.length} calls
                   </span>
                 </div>
                 <button
                   onClick={closeAllCallsSidebar}
-                  className="p-2 hover:bg-gray-200 rounded-lg transition-colors"
+                  className="p-2 hover:bg-gray-200 rounded-lg transition-colors flex-shrink-0"
                 >
-                  <XCircle className="h-6 w-6 text-gray-500" />
+                  <XCircle className="h-5 w-5 sm:h-6 sm:w-6 text-gray-500" />
                 </button>
               </div>
 
               {/* Calls List */}
-              <div className="flex-1 overflow-y-auto p-6">
+              <div className="flex-1 overflow-y-auto p-4 sm:p-6">
                 {allCalls.length === 0 ? (
-                  <div className="text-center py-12">
-                    <Phone className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-                    <h3 className="text-lg font-medium text-gray-900 mb-2">No calls found</h3>
-                    <p className="text-gray-500">No calls have been recorded for the selected period</p>
+                  <div className="text-center py-8 sm:py-12">
+                    <Phone className="h-12 w-12 sm:h-16 sm:w-16 text-gray-400 mx-auto mb-3 sm:mb-4" />
+                    <h3 className="text-base sm:text-lg font-medium text-gray-900 mb-2">No calls found</h3>
+                    <p className="text-sm sm:text-base text-gray-500">No calls have been recorded for the selected period</p>
                   </div>
                 ) : (
-                  <div className="space-y-4">
+                  <div className="space-y-3 sm:space-y-4">
                     {allCalls.map((call) => (
                       <motion.div 
                         key={call.id} 
-                        className="p-6 bg-gray-50 rounded-lg border hover:shadow-md transition-shadow duration-200"
+                        className="p-4 sm:p-6 bg-gray-50 rounded-lg border hover:shadow-md transition-shadow duration-200"
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.3 }}
                       >
-                        <div className="flex items-center justify-between mb-4">
-                          <h3 className="text-lg font-semibold text-gray-900">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-3 sm:mb-4 gap-2">
+                          <h3 className="text-base sm:text-lg font-semibold text-gray-900 truncate">
                             {call.phone || 'Unknown Number'}
                           </h3>
-                          <span className={`px-3 py-1 rounded-full text-sm font-medium border ${getCallStatusColor(call.status)}`}>
+                          <span className={`px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-medium border ${getCallStatusColor(call.status)} self-start sm:self-auto`}>
                             {call.status || 'unknown'}
                           </span>
                         </div>
                         
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                           <div>
-                            <p className="text-sm text-gray-600 mb-1">
+                            <p className="text-xs sm:text-sm text-gray-600 mb-1">
                               <strong>Duration:</strong> {formatSecondsAsMinutes(call.duration)}
                             </p>
-                            <p className="text-sm text-gray-600">
+                            <p className="text-xs sm:text-sm text-gray-600">
                               <strong>Time:</strong> {getRelativeTime(call.created_at)}
                             </p>
                           </div>
-                          <div className="text-right">
-                            <div className="text-2xl">📞</div>
+                          <div className="text-right sm:text-right">
+                            <div className="text-lg sm:text-2xl">📞</div>
                           </div>
                         </div>
                       </motion.div>

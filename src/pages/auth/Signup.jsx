@@ -51,9 +51,9 @@ const Signup = () => {
   };
 
   return (
-    <div className="min-h-screen w-full flex bg-gray-100">
+    <div className="min-h-screen w-full flex flex-col lg:flex-row bg-gray-100">
       {/* Left side content */}
-      <div className="hidden lg:flex w-1/2 items-center justify-center p-12 bg-white">
+      <div className="hidden lg:flex w-1/2 items-center justify-center p-8 lg:p-12 bg-white">
         <div className="max-w-md space-y-6">
           <div className="flex items-center space-x-2">
             {/* Placeholder for logo */}
@@ -91,18 +91,18 @@ const Signup = () => {
       </div>
 
       {/* Right side signup form */}
-      <div className="flex flex-1 items-center justify-center p-6 lg:p-12">
-        <div className="w-full max-w-md bg-white rounded-lg shadow-md p-8">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-3xl font-bold text-gray-900">Create your account</h2>
-            <span className="text-sm text-gray-500 flex items-center">
-              <svg className="h-4 w-4 mr-1 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <div className="flex flex-1 items-center justify-center p-4 sm:p-6 lg:p-12">
+        <div className="w-full max-w-md bg-white rounded-lg shadow-md p-6 sm:p-8">
+          <div className="flex justify-between items-center mb-4 sm:mb-6">
+            <h2 className="text-2xl sm:text-3xl font-bold text-gray-900">Create your account</h2>
+            <span className="text-xs sm:text-sm text-gray-500 flex items-center">
+              <svg className="h-3 w-3 sm:h-4 sm:w-4 mr-1 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
-              SSO ready
+              <span className="hidden sm:inline">SSO ready</span>
             </span>
           </div>
-          <p className="text-sm text-gray-500 mb-6">Start your 14-day free trial. No credit card required.</p>
+          <p className="text-xs sm:text-sm text-gray-500 mb-4 sm:mb-6">Start your 14-day free trial. No credit card required.</p>
 
           <div className="space-y-4">
             <button
