@@ -3,21 +3,40 @@ import { supabase } from '../../supabaseClient.jsx';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '../../contexts/AuthContext';
+import Alert from '../../components/base/Alert';
 
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState('');
+  const [alert, setAlert] = useState({
+    isOpen: false,
+    type: 'success',
+    title: '',
+    message: ''
+  });
   const navigate = useNavigate();
   const { refreshAuth } = useAuth();
 
   const emailInputRef = useRef(null);
 
+  const showAlert = (type, title, message) => {
+    setAlert({
+      isOpen: true,
+      type,
+      title,
+      message
+    });
+  };
+
+  const closeAlert = () => {
+    setAlert(prev => ({ ...prev, isOpen: false }));
+  };
+
   const handleLogin = async (e) => {
     e.preventDefault();
     setLoading(true);
-    setMessage('');
+    closeAlert();
 
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -26,14 +45,14 @@ const Login = () => {
       });
 
       if (error) {
-        setMessage(error.message);
+        showAlert('error', 'Login Failed', error.message);
         setLoading(false);
         return;
       }
 
       if (data.user) {
         console.log('Login successful:', data.user.email);
-        setMessage('Login successful! Redirecting...');
+        showAlert('success', 'Welcome Back!', 'Login successful! Redirecting to your dashboard...');
         
         // Force refresh the auth context and then navigate
         setTimeout(async () => {
@@ -41,18 +60,18 @@ const Login = () => {
           await refreshAuth();
           console.log('Attempting to navigate to dashboard...');
           navigate('/dashboard');
-        }, 1000);
+        }, 1500);
       }
     } catch (error) {
       console.error('Login error:', error);
-      setMessage('An unexpected error occurred. Please try again.');
+      showAlert('error', 'Login Error', 'An unexpected error occurred. Please try again.');
       setLoading(false);
     }
   };
 
   const handleOAuthSignIn = async (provider) => {
     setLoading(true);
-    setMessage('');
+    closeAlert();
     const { error } = await supabase.auth.signInWithOAuth({
       provider,
       options: {
@@ -61,27 +80,29 @@ const Login = () => {
     });
 
     if (error) {
-      setMessage(error.message);
+      showAlert('error', 'OAuth Sign In Failed', error.message);
+    } else {
+      showAlert('info', 'Redirecting...', `Signing you in with ${provider.charAt(0).toUpperCase() + provider.slice(1)}...`);
     }
     setLoading(false);
   };
 
   const handleForgotPassword = async () => {
     if (!email) {
-      setMessage('Please enter your email to reset password.');
+      showAlert('warning', 'Email Required', 'Please enter your email address to reset your password.');
       return;
     }
     setLoading(true);
-    setMessage('');
+    closeAlert();
 
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: window.location.origin + '/update-password', // You might need a /update-password route
     });
 
     if (error) {
-      setMessage(error.message);
+      showAlert('error', 'Password Reset Failed', error.message);
     } else {
-      setMessage('Password reset email sent. Check your inbox.');
+      showAlert('success', 'Check Your Email', 'Password reset email sent! Please check your inbox and follow the instructions.');
     }
     setLoading(false);
   };
@@ -222,13 +243,6 @@ const Login = () => {
               </svg>
               {loading ? 'Loading...' : 'Log In'}
             </button>
-            {message && (
-              <p className={`text-center text-sm mt-4 ${
-                message.includes('successful') ? 'text-green-600' : 'text-red-600'
-              }`}>
-                {message}
-              </p>
-            )}
           </form>
 
           <div className="mt-6 text-center text-sm text-gray-500">
@@ -239,6 +253,15 @@ const Login = () => {
           </div>
         </div>
       </div>
+
+      <Alert
+        isOpen={alert.isOpen}
+        onClose={closeAlert}
+        type={alert.type}
+        title={alert.title}
+        message={alert.message}
+        duration={alert.type === 'success' ? 3000 : 5000}
+      />
     </div>
   );
 };

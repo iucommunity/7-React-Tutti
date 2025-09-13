@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const Alert = ({ 
   isOpen, 
@@ -100,41 +101,56 @@ const Alert = ({
   const styles = getAlertStyles();
 
   return (
-    <div className="fixed top-4 right-4 z-50 animate-slideInRight">
-      <div className={`max-w-sm w-full border rounded-lg shadow-lg p-4 ${styles.container}`}>
-        <div className="flex items-start">
-          <div className={`flex-shrink-0 ${styles.icon}`}>
-            {getIcon()}
-          </div>
-          <div className="ml-3 flex-1">
-            {title && (
-              <h3 className={`text-sm font-medium ${styles.title}`}>
-                {title}
-              </h3>
-            )}
-            {message && (
-              <div className={`mt-1 text-sm ${styles.message}`}>
-                {message}
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div 
+          className="fixed top-4 right-4 z-50"
+          initial={{ opacity: 0, x: 300, scale: 0.95 }}
+          animate={{ opacity: 1, x: 0, scale: 1 }}
+          exit={{ opacity: 0, x: 300, scale: 0.95 }}
+          transition={{ 
+            type: "spring", 
+            damping: 25, 
+            stiffness: 300,
+            duration: 0.3
+          }}
+        >
+          <div className={`max-w-sm w-full border rounded-xl shadow-xl backdrop-blur-sm p-4 ${styles.container}`}>
+            <div className="flex items-start">
+              <div className={`flex-shrink-0 ${styles.icon} p-1 rounded-full bg-white/50`}>
+                {getIcon()}
               </div>
-            )}
-          </div>
-          {showCloseButton && (
-            <div className="ml-4 flex-shrink-0">
-              <button
-                type="button"
-                className={`inline-flex rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-green-50 focus:ring-green-600 ${styles.closeButton}`}
-                onClick={onClose}
-              >
-                <span className="sr-only">Close</span>
-                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-                </svg>
-              </button>
+              <div className="ml-3 flex-1">
+                {title && (
+                  <h3 className={`text-sm font-semibold ${styles.title}`}>
+                    {title}
+                  </h3>
+                )}
+                {message && (
+                  <div className={`mt-1 text-sm ${styles.message}`}>
+                    {message}
+                  </div>
+                )}
+              </div>
+              {showCloseButton && (
+                <div className="ml-4 flex-shrink-0">
+                  <button
+                    type="button"
+                    className={`inline-flex rounded-lg p-1 hover:bg-white/30 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-green-50 focus:ring-green-600 ${styles.closeButton}`}
+                    onClick={onClose}
+                  >
+                    <span className="sr-only">Close</span>
+                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                    </svg>
+                  </button>
+                </div>
+              )}
             </div>
-          )}
-        </div>
-      </div>
-    </div>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };
 

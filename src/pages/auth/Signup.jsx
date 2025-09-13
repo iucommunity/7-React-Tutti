@@ -1,21 +1,46 @@
 import React, { useState } from 'react';
 import { supabase } from '../../supabaseClient.jsx';
 import { Link } from 'react-router-dom';
+import Alert from '../../components/base/Alert';
 
 const Signup = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState('');
+  const [alert, setAlert] = useState({
+    isOpen: false,
+    type: 'success',
+    title: '',
+    message: ''
+  });
+
+  const showAlert = (type, title, message) => {
+    setAlert({
+      isOpen: true,
+      type,
+      title,
+      message
+    });
+  };
+
+  const closeAlert = () => {
+    setAlert(prev => ({ ...prev, isOpen: false }));
+  };
 
   const handleSignup = async (e) => {
     e.preventDefault();
     setLoading(true);
-    setMessage('');
+    closeAlert();
 
     if (password !== confirmPassword) {
-      setMessage('Passwords do not match!');
+      showAlert('error', 'Password Mismatch', 'Passwords do not match! Please make sure both password fields are identical.');
+      setLoading(false);
+      return;
+    }
+
+    if (password.length < 6) {
+      showAlert('warning', 'Password Too Short', 'Password must be at least 6 characters long.');
       setLoading(false);
       return;
     }
@@ -27,16 +52,16 @@ const Signup = () => {
 
     if (error) {
       console.error("Supabase signUp error:", error);
-      setMessage(error.message);
+      showAlert('error', 'Sign Up Failed', error.message);
     } else {
-      setMessage('Please check your email to verify your account!');
+      showAlert('success', 'Account Created!', 'Welcome! Please check your email to verify your account and complete the setup.');
     }
     setLoading(false);
   };
 
   const handleOAuthSignUp = async (provider) => {
     setLoading(true);
-    setMessage('');
+    closeAlert();
     const { error } = await supabase.auth.signInWithOAuth({
       provider,
       options: {
@@ -45,7 +70,9 @@ const Signup = () => {
     });
 
     if (error) {
-      setMessage(error.message);
+      showAlert('error', 'OAuth Sign Up Failed', error.message);
+    } else {
+      showAlert('info', 'Redirecting...', `Signing you up with ${provider.charAt(0).toUpperCase() + provider.slice(1)}...`);
     }
     setLoading(false);
   };
@@ -186,7 +213,6 @@ const Signup = () => {
             >
               {loading ? 'Loading...' : 'Create account'}
             </button>
-            {message && <p className="text-center text-sm mt-4 text-red-600">{message}</p>}
           </form>
 
           <div className="mt-6 text-center text-sm text-gray-500">
@@ -197,6 +223,15 @@ const Signup = () => {
           </div>
         </div>
       </div>
+
+      <Alert
+        isOpen={alert.isOpen}
+        onClose={closeAlert}
+        type={alert.type}
+        title={alert.title}
+        message={alert.message}
+        duration={alert.type === 'success' ? 4000 : 5000}
+      />
     </div>
   );
 };
