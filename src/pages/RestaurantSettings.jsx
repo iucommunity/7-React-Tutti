@@ -208,25 +208,21 @@ const RestaurantSettings = () => {
 
         // Set service data from restaurants table (with fallbacks for missing fields)
         let prepTimeFormatted = [];
-        if (data.prep_time && Array.isArray(data.prep_time)) {
-          // New JSONB format
+        if (data.prep_time && Array.isArray(data.prep_time) && data.prep_time.length > 0) {
+          // New JSONB format - only use if there's actual data
           prepTimeFormatted = data.prep_time;
         } else if (data.prep_time || data.prepare_time) {
-          // Legacy format - convert to new format
-          const legacyTime = data.prep_time || data.prepare_time || '15';
-          prepTimeFormatted = [{
-            from: "9:00 AM",
-            to: "5:00 PM", 
-            prep: legacyTime.toString()
-          }];
-        } else {
-          // Default format
-          prepTimeFormatted = [{
-            from: "9:00 AM",
-            to: "5:00 PM",
-            prep: "15"
-          }];
+          // Legacy format - convert to new format only if there's actual data
+          const legacyTime = data.prep_time || data.prepare_time;
+          if (legacyTime) {
+            prepTimeFormatted = [{
+              from: "9:00 AM",
+              to: "5:00 PM", 
+              prep: legacyTime.toString()
+            }];
+          }
         }
+        // If no data exists, prepTimeFormatted remains empty array
 
         const serviceFormatted = {
           prep_time: prepTimeFormatted,
@@ -575,9 +571,8 @@ const RestaurantSettings = () => {
   const validatePrepTimeRanges = () => {
     const errors = [];
     
-    // Check if there's at least one time range
+    // Allow empty array - no validation required if no time ranges are set
     if (serviceData.prep_time.length === 0) {
-      errors.push('At least one preparation time range is required');
       return errors;
     }
     
@@ -601,12 +596,6 @@ const RestaurantSettings = () => {
   };
 
   const handleRemovePrepTimeRange = (index) => {
-    // Prevent removing the last time range
-    if (serviceData.prep_time.length <= 1) {
-      showAlert('error', 'Cannot Remove', 'At least one preparation time range is required');
-      return;
-    }
-    
     setServiceData(prev => ({
       ...prev,
       prep_time: prev.prep_time.filter((_, i) => i !== index)
@@ -904,6 +893,23 @@ const RestaurantSettings = () => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+            <div className="mb-5">
+              <label className="block text-textDark text-lg font-semibold mb-2">Timezone</label>
+              <CustomSelect
+                value={serviceData.timezone}
+                onChange={(value) => handleServiceInputChange('timezone', value)}
+                options={timezones}
+                disabled={!isServiceEditing}
+                placeholder="Select timezone"
+              />
+            </div>
+            <InputField
+              label="Tax Rate (%)"
+              value={serviceData.tax}
+              readOnly={!isServiceEditing}
+              onChange={(e) => handleServiceInputChange('tax', e.target.value)}
+            />
+
             {/* Preparation Time Ranges */}
             <div className="md:col-span-2">
               <h3 className="text-lg font-semibold mb-4 text-textDark">Preparation Time by Time Range</h3>
@@ -921,86 +927,92 @@ const RestaurantSettings = () => {
               )}
 
               <div className="space-y-4">
-                {serviceData.prep_time.map((timeRange, index) => (
-                  <div key={index} className="bg-gray-50 p-4 rounded-lg border border-gray-200">
-                    <div className="flex items-center justify-between mb-3">
-                      <h4 className="font-medium text-textDark">Time Range {index + 1}</h4>
-                      {isServiceEditing && serviceData.prep_time.length > 1 && (
-                        <button
-                          onClick={() => handleRemovePrepTimeRange(index)}
-                          className="text-red-600 hover:text-red-800 text-sm font-medium"
-                        >
-                          Remove
-                        </button>
-                      )}
-                    </div>
-                    
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div>
-                        <label className="block text-sm font-medium text-textDark mb-1">From</label>
-                        {isServiceEditing ? (
-                          <input
-                            type="time"
-                            value={convert12To24ForInput(timeRange.from)}
-                            onChange={(e) => handlePrepTimeChange(index, 'from', e.target.value)}
-                            className="w-full border border-gray-300 rounded px-3 py-2 text-sm"
-                          />
-                        ) : (
-                          <div className="text-sm text-textDark py-2">{timeRange.from}</div>
+                {serviceData.prep_time.length > 0 ? (
+                  serviceData.prep_time.map((timeRange, index) => (
+                    <div key={index} className="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                      <div className="flex items-center justify-end mb-3">
+                        {isServiceEditing && (
+                          <button
+                            onClick={() => handleRemovePrepTimeRange(index)}
+                            className="text-red-600 hover:text-red-800 text-sm font-medium"
+                          >
+                            Remove
+                          </button>
                         )}
                       </div>
                       
-                      <div>
-                        <label className="block text-sm font-medium text-textDark mb-1">To</label>
-                        {isServiceEditing ? (
-                          <input
-                            type="time"
-                            value={convert12To24ForInput(timeRange.to)}
-                            onChange={(e) => handlePrepTimeChange(index, 'to', e.target.value)}
-                            className="w-full border border-gray-300 rounded px-3 py-2 text-sm"
-                          />
-                        ) : (
-                          <div className="text-sm text-textDark py-2">{timeRange.to}</div>
-                        )}
-                      </div>
-                      
-                      <div>
-                        <label className="block text-sm font-medium text-textDark mb-1">Prep Time (minutes)</label>
-                        {isServiceEditing ? (
-                          <input
-                            type="number"
-                            min="1"
-                            max="999"
-                            value={timeRange.prep}
-                            onChange={(e) => handlePrepTimeChange(index, 'prep', e.target.value)}
-                            className="w-full border border-gray-300 rounded px-3 py-2 text-sm"
-                            placeholder="15"
-                          />
-                        ) : (
-                          <div className="text-sm text-textDark py-2">{timeRange.prep} minutes</div>
-                        )}
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                          <label className="block text-sm font-medium text-textDark mb-1">From</label>
+                          {isServiceEditing ? (
+                            <input
+                              type="time"
+                              value={convert12To24ForInput(timeRange.from)}
+                              onChange={(e) => handlePrepTimeChange(index, 'from', e.target.value)}
+                              className="w-full border border-gray-300 rounded px-3 py-2 text-sm"
+                            />
+                          ) : (
+                            <div className="text-sm text-textDark py-2">{timeRange.from}</div>
+                          )}
+                        </div>
+                        
+                        <div>
+                          <label className="block text-sm font-medium text-textDark mb-1">To</label>
+                          {isServiceEditing ? (
+                            <input
+                              type="time"
+                              value={convert12To24ForInput(timeRange.to)}
+                              onChange={(e) => handlePrepTimeChange(index, 'to', e.target.value)}
+                              className="w-full border border-gray-300 rounded px-3 py-2 text-sm"
+                            />
+                          ) : (
+                            <div className="text-sm text-textDark py-2">{timeRange.to}</div>
+                          )}
+                        </div>
+                        
+                        <div>
+                          <label className="block text-sm font-medium text-textDark mb-1">Prep Time (minutes)</label>
+                          {isServiceEditing ? (
+                            <input
+                              type="number"
+                              min="1"
+                              max="999"
+                              value={timeRange.prep}
+                              onChange={(e) => handlePrepTimeChange(index, 'prep', e.target.value)}
+                              className="w-full border border-gray-300 rounded px-3 py-2 text-sm"
+                              placeholder="15"
+                            />
+                          ) : (
+                            <div className="text-sm text-textDark py-2">{timeRange.prep} minutes</div>
+                          )}
+                        </div>
                       </div>
                     </div>
+                  ))
+                ) : (
+                  <div className="bg-gray-50 p-6 rounded-lg border border-gray-200 text-center">
+                    <div className="text-gray-500 mb-2">
+                      <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                    </div>
+                    <h4 className="text-sm font-medium text-gray-900 mb-1">No preparation time ranges set</h4>
+                    <p className="text-sm text-gray-500 mb-4">
+                      Example: 11:00 AM - 1:00 PM (15 min), 1:00 PM - 3:00 PM (25 min)
+                    </p>
+                    {isServiceEditing && (
+                      <Button 
+                        variant="outlineSecondary" 
+                        onClick={handleAddPrepTimeRange}
+                        size="sm"
+                      >
+                        Add First Time Range
+                      </Button>
+                    )}
                   </div>
-                ))}
+                )}
               </div>
             </div>
-            <div className="mb-5">
-              <label className="block text-textDark text-lg font-semibold mb-2">Timezone</label>
-              <CustomSelect
-                value={serviceData.timezone}
-                onChange={(value) => handleServiceInputChange('timezone', value)}
-                options={timezones}
-                disabled={!isServiceEditing}
-                placeholder="Select timezone"
-              />
-            </div>
-            <InputField
-              label="Tax Rate (%)"
-              value={serviceData.tax}
-              readOnly={!isServiceEditing}
-              onChange={(e) => handleServiceInputChange('tax', e.target.value)}
-            />
 
             <div className="md:col-span-2">
               <h3 className="text-lg font-semibold mb-4 text-textDark">Serving Hours</h3>
