@@ -926,83 +926,102 @@ const RestaurantSettings = () => {
                 </div>
               )}
 
-              <div className="space-y-4">
-                {serviceData.prep_time.length > 0 ? (
-                  serviceData.prep_time.map((timeRange, index) => (
-                    <div key={index} className="bg-gray-50 p-4 rounded-lg border border-gray-200">
-                      <div className="flex items-center justify-end mb-3">
+              {serviceData.prep_time.length > 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-gray-200 border border-gray-200 rounded-lg">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          From
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          To
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Preparation Time
+                        </th>
                         {isServiceEditing && (
-                          <button
-                            onClick={() => handleRemovePrepTimeRange(index)}
-                            className="text-red-600 hover:text-red-800 text-sm font-medium"
-                          >
-                            Remove
-                          </button>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Actions
+                          </th>
                         )}
-                      </div>
-                      
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div>
-                          <label className="block text-sm font-medium text-textDark mb-1">From</label>
-                          {isServiceEditing ? (
-                            <input
-                              type="time"
-                              value={convert12To24ForInput(timeRange.from)}
-                              onChange={(e) => handlePrepTimeChange(index, 'from', e.target.value)}
-                              className="w-full border border-gray-300 rounded px-3 py-2 text-sm"
-                            />
-                          ) : (
-                            <div className="text-sm text-textDark py-2">{timeRange.from}</div>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white divide-y divide-gray-200">
+                      {serviceData.prep_time.map((timeRange, index) => (
+                        <tr key={index} className="hover:bg-gray-50">
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            {isServiceEditing ? (
+                              <input
+                                type="time"
+                                value={convert12To24ForInput(timeRange.from)}
+                                onChange={(e) => handlePrepTimeChange(index, 'from', e.target.value)}
+                                className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                              />
+                            ) : (
+                              <div className="text-sm font-medium text-gray-900">{timeRange.from}</div>
+                            )}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            {isServiceEditing ? (
+                              <input
+                                type="time"
+                                value={convert12To24ForInput(timeRange.to)}
+                                onChange={(e) => handlePrepTimeChange(index, 'to', e.target.value)}
+                                className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                              />
+                            ) : (
+                              <div className="text-sm font-medium text-gray-900">{timeRange.to}</div>
+                            )}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            {isServiceEditing ? (
+                              <div className="flex items-center space-x-2">
+                                <input
+                                  type="number"
+                                  min="1"
+                                  max="999"
+                                  value={timeRange.prep}
+                                  onChange={(e) => handlePrepTimeChange(index, 'prep', e.target.value)}
+                                  className="w-20 border border-gray-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                  placeholder="15"
+                                />
+                                <span className="text-sm text-gray-500">minutes</span>
+                              </div>
+                            ) : (
+                              <div className="text-sm font-medium text-gray-900">
+                                {timeRange.prep} minutes
+                              </div>
+                            )}
+                          </td>
+                          {isServiceEditing && (
+                            <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                              <button
+                                onClick={() => handleRemovePrepTimeRange(index)}
+                                className="text-red-600 hover:text-red-900 transition-colors duration-200"
+                              >
+                                Remove
+                              </button>
+                            </td>
                           )}
-                        </div>
-                        
-                        <div>
-                          <label className="block text-sm font-medium text-textDark mb-1">To</label>
-                          {isServiceEditing ? (
-                            <input
-                              type="time"
-                              value={convert12To24ForInput(timeRange.to)}
-                              onChange={(e) => handlePrepTimeChange(index, 'to', e.target.value)}
-                              className="w-full border border-gray-300 rounded px-3 py-2 text-sm"
-                            />
-                          ) : (
-                            <div className="text-sm text-textDark py-2">{timeRange.to}</div>
-                          )}
-                        </div>
-                        
-                        <div>
-                          <label className="block text-sm font-medium text-textDark mb-1">Prep Time (minutes)</label>
-                          {isServiceEditing ? (
-                            <input
-                              type="number"
-                              min="1"
-                              max="999"
-                              value={timeRange.prep}
-                              onChange={(e) => handlePrepTimeChange(index, 'prep', e.target.value)}
-                              className="w-full border border-gray-300 rounded px-3 py-2 text-sm"
-                              placeholder="15"
-                            />
-                          ) : (
-                            <div className="text-sm text-textDark py-2">{timeRange.prep} minutes</div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <div className="bg-gray-50 p-6 rounded-lg border border-gray-200 text-center">
-                    <div className="text-gray-500 mb-2">
-                      <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                    </div>
-                    <h4 className="text-sm font-medium text-gray-900 mb-1">No preparation time ranges set</h4>
-                    <p className="text-sm text-gray-500">
-                      Example: 11:00 AM - 1:00 PM (15 min), 1:00 PM - 3:00 PM (25 min)
-                    </p>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="bg-gray-50 p-6 rounded-lg border border-gray-200 text-center">
+                  <div className="text-gray-500 mb-2">
+                    <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
                   </div>
-                )}
-              </div>
+                  <h4 className="text-sm font-medium text-gray-900 mb-1">No preparation time ranges set</h4>
+                  <p className="text-sm text-gray-500">
+                    Example: 11:00 AM - 1:00 PM (15 min), 1:00 PM - 3:00 PM (25 min)
+                  </p>
+                </div>
+              )}
             </div>
 
             <div className="md:col-span-2">
