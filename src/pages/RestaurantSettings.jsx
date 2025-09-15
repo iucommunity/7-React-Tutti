@@ -49,7 +49,7 @@ const RestaurantSettings = () => {
 
   const [locationsData, setLocationsData] = useState([]);
   const [serviceData, setServiceData] = useState({
-    prep_time: '',
+    prep_time: [],
     timezone: 'PST (UTC-8)',
     tax: '',
     open_time: {}
@@ -207,8 +207,29 @@ const RestaurantSettings = () => {
         }
 
         // Set service data from restaurants table (with fallbacks for missing fields)
+        let prepTimeFormatted = [];
+        if (data.prep_time && Array.isArray(data.prep_time)) {
+          // New JSONB format
+          prepTimeFormatted = data.prep_time;
+        } else if (data.prep_time || data.prepare_time) {
+          // Legacy format - convert to new format
+          const legacyTime = data.prep_time || data.prepare_time || '15';
+          prepTimeFormatted = [{
+            from: "9:00 AM",
+            to: "5:00 PM", 
+            prep: legacyTime.toString()
+          }];
+        } else {
+          // Default format
+          prepTimeFormatted = [{
+            from: "9:00 AM",
+            to: "5:00 PM",
+            prep: "15"
+          }];
+        }
+
         const serviceFormatted = {
-          prep_time: data.prep_time || data.prepare_time || '15',
+          prep_time: prepTimeFormatted,
           timezone: data.timezone || 'PST (UTC-8)',
           tax: data.tax || data.tax_rate || '8.5',
           open_time: openTimeFormatted
@@ -328,6 +349,13 @@ const RestaurantSettings = () => {
   const handleSaveService = async () => {
     try {
       if (!userId) return;
+
+      // Validate preparation time ranges
+      const validationErrors = validatePrepTimeRanges();
+      if (validationErrors.length > 0) {
+        showAlert('error', 'Validation Error', validationErrors.join('\n'));
+        return;
+      }
 
       // Convert open_time to the required JSONB format
       const openTimeArray = convertToJsonbFormat(serviceData.open_time);
@@ -515,6 +543,76 @@ const RestaurantSettings = () => {
     setServiceData(prev => ({ ...prev, [field]: value }));
   };
 
+  // Preparation time handlers
+  const handlePrepTimeChange = (index, field, value) => {
+    setServiceData(prev => ({
+      ...prev,
+      prep_time: prev.prep_time.map((item, i) => {
+        if (i === index) {
+          if (field === 'from' || field === 'to') {
+            // Convert 24-hour format to 12-hour format for storage
+            return { ...item, [field]: convert24To12ForDisplay(value) };
+          }
+          return { ...item, [field]: value };
+        }
+        return item;
+      })
+    }));
+  };
+
+  const handleAddPrepTimeRange = () => {
+    setServiceData(prev => ({
+      ...prev,
+      prep_time: [...prev.prep_time, {
+        from: "9:00 AM",
+        to: "5:00 PM",
+        prep: "15"
+      }]
+    }));
+  };
+
+  // Validation function for preparation time ranges
+  const validatePrepTimeRanges = () => {
+    const errors = [];
+    
+    // Check if there's at least one time range
+    if (serviceData.prep_time.length === 0) {
+      errors.push('At least one preparation time range is required');
+      return errors;
+    }
+    
+    serviceData.prep_time.forEach((range, index) => {
+      // Check if prep time is valid
+      const prepTime = parseInt(range.prep, 10);
+      if (isNaN(prepTime) || prepTime < 1 || prepTime > 999) {
+        errors.push(`Time Range ${index + 1}: Preparation time must be between 1 and 999 minutes`);
+      }
+      
+      // Check if time range is valid
+      const fromTime = convert12To24ForInput(range.from);
+      const toTime = convert12To24ForInput(range.to);
+      
+      if (fromTime >= toTime) {
+        errors.push(`Time Range ${index + 1}: "From" time must be before "To" time`);
+      }
+    });
+    
+    return errors;
+  };
+
+  const handleRemovePrepTimeRange = (index) => {
+    // Prevent removing the last time range
+    if (serviceData.prep_time.length <= 1) {
+      showAlert('error', 'Cannot Remove', 'At least one preparation time range is required');
+      return;
+    }
+    
+    setServiceData(prev => ({
+      ...prev,
+      prep_time: prev.prep_time.filter((_, i) => i !== index)
+    }));
+  };
+
   const handleDaySelectionChange = (day) => {
     const newSelection = { ...daySelection, [day]: !daySelection[day] };
     setDaySelection(newSelection);
@@ -612,6 +710,35 @@ const RestaurantSettings = () => {
   // Helper function to convert 24-hour format to 12-hour format
   const convertTo12Hour = (time24h) => {
     if (!time24h) return '12:00 AM';
+    
+    const [hours, minutes] = time24h.split(':');
+    const hour24 = parseInt(hours, 10);
+    const hour12 = hour24 === 0 ? 12 : hour24 > 12 ? hour24 - 12 : hour24;
+    const period = hour24 >= 12 ? 'PM' : 'AM';
+    
+    return `${hour12}:${minutes} ${period}`;
+  };
+
+  // Helper function to convert 12-hour format to 24-hour format for time inputs
+  const convert12To24ForInput = (time12h) => {
+    if (!time12h) return '09:00';
+    
+    const [time, period] = time12h.split(' ');
+    const [hours, minutes] = time.split(':');
+    let hour24 = parseInt(hours, 10);
+    
+    if (period === 'AM' && hour24 === 12) {
+      hour24 = 0;
+    } else if (period === 'PM' && hour24 !== 12) {
+      hour24 += 12;
+    }
+    
+    return `${hour24.toString().padStart(2, '0')}:${minutes}`;
+  };
+
+  // Helper function to convert 24-hour format to 12-hour format for display
+  const convert24To12ForDisplay = (time24h) => {
+    if (!time24h) return '9:00 AM';
     
     const [hours, minutes] = time24h.split(':');
     const hour24 = parseInt(hours, 10);
@@ -777,12 +904,87 @@ const RestaurantSettings = () => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
-            <InputField
-              label="Preparation Time (minutes)"
-              value={serviceData.prep_time}
-              readOnly={!isServiceEditing}
-              onChange={(e) => handleServiceInputChange('prep_time', e.target.value)}
-            />
+            {/* Preparation Time Ranges */}
+            <div className="md:col-span-2">
+              <h3 className="text-lg font-semibold mb-4 text-textDark">Preparation Time by Time Range</h3>
+              
+              {isServiceEditing && (
+                <div className="mb-4">
+                  <Button 
+                    variant="outlineSecondary" 
+                    onClick={handleAddPrepTimeRange}
+                    size="sm"
+                  >
+                    Add Time Range
+                  </Button>
+                </div>
+              )}
+
+              <div className="space-y-4">
+                {serviceData.prep_time.map((timeRange, index) => (
+                  <div key={index} className="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                    <div className="flex items-center justify-between mb-3">
+                      <h4 className="font-medium text-textDark">Time Range {index + 1}</h4>
+                      {isServiceEditing && serviceData.prep_time.length > 1 && (
+                        <button
+                          onClick={() => handleRemovePrepTimeRange(index)}
+                          className="text-red-600 hover:text-red-800 text-sm font-medium"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-textDark mb-1">From</label>
+                        {isServiceEditing ? (
+                          <input
+                            type="time"
+                            value={convert12To24ForInput(timeRange.from)}
+                            onChange={(e) => handlePrepTimeChange(index, 'from', e.target.value)}
+                            className="w-full border border-gray-300 rounded px-3 py-2 text-sm"
+                          />
+                        ) : (
+                          <div className="text-sm text-textDark py-2">{timeRange.from}</div>
+                        )}
+                      </div>
+                      
+                      <div>
+                        <label className="block text-sm font-medium text-textDark mb-1">To</label>
+                        {isServiceEditing ? (
+                          <input
+                            type="time"
+                            value={convert12To24ForInput(timeRange.to)}
+                            onChange={(e) => handlePrepTimeChange(index, 'to', e.target.value)}
+                            className="w-full border border-gray-300 rounded px-3 py-2 text-sm"
+                          />
+                        ) : (
+                          <div className="text-sm text-textDark py-2">{timeRange.to}</div>
+                        )}
+                      </div>
+                      
+                      <div>
+                        <label className="block text-sm font-medium text-textDark mb-1">Prep Time (minutes)</label>
+                        {isServiceEditing ? (
+                          <input
+                            type="number"
+                            min="1"
+                            max="999"
+                            value={timeRange.prep}
+                            onChange={(e) => handlePrepTimeChange(index, 'prep', e.target.value)}
+                            className="w-full border border-gray-300 rounded px-3 py-2 text-sm"
+                            placeholder="15"
+                          />
+                        ) : (
+                          <div className="text-sm text-textDark py-2">{timeRange.prep} minutes</div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
             <div className="mb-5">
               <label className="block text-textDark text-lg font-semibold mb-2">Timezone</label>
               <CustomSelect
