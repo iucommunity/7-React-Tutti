@@ -912,7 +912,7 @@ const RestaurantSettings = () => {
 
             {/* Preparation Time Ranges */}
             <div className="md:col-span-2">
-              <h3 className="text-lg font-semibold mb-4 text-textDark">Preparation Time by Time Range</h3>
+              <h3 className="text-lg font-semibold mb-4 text-textDark">Preparation Time</h3>
               
               {isServiceEditing && (
                 <div className="mb-4">
@@ -997,18 +997,9 @@ const RestaurantSettings = () => {
                       </svg>
                     </div>
                     <h4 className="text-sm font-medium text-gray-900 mb-1">No preparation time ranges set</h4>
-                    <p className="text-sm text-gray-500 mb-4">
+                    <p className="text-sm text-gray-500">
                       Example: 11:00 AM - 1:00 PM (15 min), 1:00 PM - 3:00 PM (25 min)
                     </p>
-                    {isServiceEditing && (
-                      <Button 
-                        variant="outlineSecondary" 
-                        onClick={handleAddPrepTimeRange}
-                        size="sm"
-                      >
-                        Add First Time Range
-                      </Button>
-                    )}
                   </div>
                 )}
               </div>
