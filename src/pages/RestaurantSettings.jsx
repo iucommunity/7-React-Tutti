@@ -8,6 +8,7 @@ import CustomSelect from '../components/base/CustomSelect';
 import { supabase } from '../supabaseClient';
 import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
+import { Clock, Plus, Trash2, Edit3, Save, X } from 'lucide-react';
 
 const RestaurantSettings = () => {
   const { user } = useAuth();
@@ -804,79 +805,155 @@ const RestaurantSettings = () => {
 
         {/* Locations */}
         <SettingsCard title="Locations" description="Manage your restaurant locations" className="animate-fadeInUp delay-100">
-          <div className="overflow-x-auto">
-            <table className="min-w-[800px] w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase min-w-[120px]">Name</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase min-w-[200px]">Address</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase min-w-[120px]">City</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase min-w-[100px]">State</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase min-w-[80px]">ZIP</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase min-w-[80px]">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {locationsData.map(location => (
-                  <tr key={location.id} className={location.isNew ? 'bg-blue-50' : ''}>
-                    <td className="px-6 py-4 min-w-[120px]">
-                      <input
-                        type="text"
-                        value={location.name}
-                        onChange={(e) => handleLocationChange(location.id, 'name', e.target.value)}
-                        className="w-full min-w-[100px] border px-2 py-1 rounded text-sm"
-                      />
-                    </td>
-                    <td className="px-6 py-4 min-w-[200px]">
-                      <input
-                        type="text"
-                        value={location.address}
-                        onChange={(e) => handleLocationChange(location.id, 'address', e.target.value)}
-                        className="w-full min-w-[180px] border px-2 py-1 rounded text-sm"
-                      />
-                    </td>
-                    <td className="px-6 py-4 min-w-[120px]">
-                      <input
-                        type="text"
-                        value={location.city}
-                        onChange={(e) => handleLocationChange(location.id, 'city', e.target.value)}
-                        className="w-full min-w-[100px] border px-2 py-1 rounded text-sm"
-                      />
-                    </td>
-                    <td className="px-6 py-4 min-w-[100px]">
-                      <input
-                        type="text"
-                        value={location.state}
-                        onChange={(e) => handleLocationChange(location.id, 'state', e.target.value)}
-                        className="w-full min-w-[80px] border px-2 py-1 rounded text-sm"
-                      />
-                    </td>
-                    <td className="px-6 py-4 min-w-[80px]">
-                      <input
-                        type="text"
-                        value={location.zip_code}
-                        onChange={(e) => handleLocationChange(location.id, 'zip_code', e.target.value)}
-                        className="w-full min-w-[60px] border px-2 py-1 rounded text-sm"
-                      />
-                    </td>
-                    <td className="px-6 py-4 text-sm font-medium min-w-[80px]">
-                      <button
-                        className="text-red-600 hover:text-red-900"
-                        onClick={() => confirmDeleteLocation(location.id)}
-                      >
-                        Delete
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="mb-6">
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2 }}
+            >
+              <Button 
+                variant="outlineSecondary" 
+                onClick={handleAddLocation}
+                className="flex items-center space-x-2 hover:bg-blue-50 hover:border-blue-300 transition-all duration-200"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Add Location</span>
+              </Button>
+            </motion.div>
           </div>
 
-          <div className="flex justify-end space-x-4 mt-6">
-            <Button variant="outlineSecondary" onClick={handleAddLocation}>Add Location</Button>
-            <Button variant="primary" onClick={confirmSaveLocations}>Save Locations</Button>
-          </div>
+          {locationsData.length > 0 ? (
+            <motion.div 
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3 }}
+              className="overflow-hidden rounded-xl border border-gray-200 shadow-sm bg-white"
+            >
+              <div className="overflow-x-auto">
+                <table className="min-w-[800px] w-full">
+                  <thead className="bg-gradient-to-r from-gray-50 to-gray-100 border-b border-gray-200">
+                    <tr>
+                      <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[120px]">
+                        <div className="flex items-center space-x-2">
+                          <Edit3 className="h-4 w-4 text-gray-500" />
+                          <span>Name</span>
+                        </div>
+                      </th>
+                      <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[200px]">Address</th>
+                      <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[120px]">City</th>
+                      <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[100px]">State</th>
+                      <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[80px]">ZIP</th>
+                      <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider min-w-[100px]">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {locationsData.map((location, index) => (
+                      <motion.tr 
+                        key={location.id} 
+                        initial={{ opacity: 0, x: -20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ duration: 0.2, delay: index * 0.1 }}
+                        className={`hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50 transition-all duration-200 group ${
+                          location.isNew ? 'bg-blue-50 border-l-4 border-l-blue-400' : ''
+                        }`}
+                      >
+                        <td className="px-6 py-5 min-w-[120px]">
+                          <input
+                            type="text"
+                            value={location.name}
+                            onChange={(e) => handleLocationChange(location.id, 'name', e.target.value)}
+                            placeholder="Location name"
+                            className="w-full min-w-[100px] border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
+                          />
+                        </td>
+                        <td className="px-6 py-5 min-w-[200px]">
+                          <input
+                            type="text"
+                            value={location.address}
+                            onChange={(e) => handleLocationChange(location.id, 'address', e.target.value)}
+                            placeholder="Street address"
+                            className="w-full min-w-[180px] border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
+                          />
+                        </td>
+                        <td className="px-6 py-5 min-w-[120px]">
+                          <input
+                            type="text"
+                            value={location.city}
+                            onChange={(e) => handleLocationChange(location.id, 'city', e.target.value)}
+                            placeholder="City"
+                            className="w-full min-w-[100px] border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
+                          />
+                        </td>
+                        <td className="px-6 py-5 min-w-[100px]">
+                          <input
+                            type="text"
+                            value={location.state}
+                            onChange={(e) => handleLocationChange(location.id, 'state', e.target.value)}
+                            placeholder="State"
+                            className="w-full min-w-[80px] border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
+                          />
+                        </td>
+                        <td className="px-6 py-5 min-w-[80px]">
+                          <input
+                            type="text"
+                            value={location.zip_code}
+                            onChange={(e) => handleLocationChange(location.id, 'zip_code', e.target.value)}
+                            placeholder="ZIP"
+                            className="w-full min-w-[60px] border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
+                          />
+                        </td>
+                        <td className="px-6 py-5 text-center min-w-[100px]">
+                          <motion.button
+                            whileHover={{ scale: 1.05 }}
+                            whileTap={{ scale: 0.95 }}
+                            onClick={() => confirmDeleteLocation(location.id)}
+                            className="inline-flex items-center space-x-1 px-3 py-2 text-sm font-medium text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-all duration-200"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                            <span>Delete</span>
+                          </motion.button>
+                        </td>
+                      </motion.tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </motion.div>
+          ) : (
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.3 }}
+              className="bg-gradient-to-br from-gray-50 to-gray-100 p-8 rounded-xl border border-gray-200 text-center"
+            >
+              <div className="text-gray-400 mb-4">
+                <Edit3 className="mx-auto h-16 w-16" />
+              </div>
+              <h4 className="text-lg font-semibold text-gray-900 mb-2">No locations added yet</h4>
+              <p className="text-sm text-gray-600 mb-4">
+                Add your restaurant locations to help customers find you
+              </p>
+            </motion.div>
+          )}
+
+          {locationsData.length > 0 && (
+            <div className="flex justify-end space-x-4 mt-6">
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2, delay: 0.1 }}
+              >
+                <Button 
+                  variant="primary" 
+                  onClick={confirmSaveLocations}
+                  className="flex items-center space-x-2"
+                >
+                  <Save className="h-4 w-4" />
+                  <span>Save Locations</span>
+                </Button>
+              </motion.div>
+            </div>
+          )}
         </SettingsCard>
 
         {/* Service Settings */}
@@ -915,112 +992,154 @@ const RestaurantSettings = () => {
               <h3 className="text-lg font-semibold mb-4 text-textDark">Preparation Time</h3>
               
               {isServiceEditing && (
-                <div className="mb-4">
-                  <Button 
-                    variant="outlineSecondary" 
-                    onClick={handleAddPrepTimeRange}
-                    size="sm"
+                <div className="mb-6">
+                  <motion.div
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.2 }}
                   >
-                    Add Time Range
-                  </Button>
+                    <Button 
+                      variant="outlineSecondary" 
+                      onClick={handleAddPrepTimeRange}
+                      size="sm"
+                      className="flex items-center space-x-2 hover:bg-blue-50 hover:border-blue-300 transition-all duration-200"
+                    >
+                      <Plus className="h-4 w-4" />
+                      <span>Add Time Range</span>
+                    </Button>
+                  </motion.div>
                 </div>
               )}
 
               {serviceData.prep_time.length > 0 ? (
-                <div className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-gray-200 border border-gray-200 rounded-lg">
-                    <thead className="bg-gray-50">
-                      <tr>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          From
-                        </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          To
-                        </th>
-                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                          Preparation Time
-                        </th>
-                        {isServiceEditing && (
-                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Actions
+                <motion.div 
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3 }}
+                  className="overflow-hidden rounded-xl border border-gray-200 shadow-sm bg-white"
+                >
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full">
+                      <thead className="bg-gradient-to-r from-gray-50 to-gray-100 border-b border-gray-200">
+                        <tr>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                            <div className="flex items-center space-x-2">
+                              <Clock className="h-4 w-4 text-gray-500" />
+                              <span>Time Range</span>
+                            </div>
                           </th>
-                        )}
-                      </tr>
-                    </thead>
-                    <tbody className="bg-white divide-y divide-gray-200">
-                      {serviceData.prep_time.map((timeRange, index) => (
-                        <tr key={index} className="hover:bg-gray-50">
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            {isServiceEditing ? (
-                              <input
-                                type="time"
-                                value={convert12To24ForInput(timeRange.from)}
-                                onChange={(e) => handlePrepTimeChange(index, 'from', e.target.value)}
-                                className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                              />
-                            ) : (
-                              <div className="text-sm font-medium text-gray-900">{timeRange.from}</div>
-                            )}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            {isServiceEditing ? (
-                              <input
-                                type="time"
-                                value={convert12To24ForInput(timeRange.to)}
-                                onChange={(e) => handlePrepTimeChange(index, 'to', e.target.value)}
-                                className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                              />
-                            ) : (
-                              <div className="text-sm font-medium text-gray-900">{timeRange.to}</div>
-                            )}
-                          </td>
-                          <td className="px-6 py-4 whitespace-nowrap">
-                            {isServiceEditing ? (
-                              <div className="flex items-center space-x-2">
-                                <input
-                                  type="number"
-                                  min="1"
-                                  max="999"
-                                  value={timeRange.prep}
-                                  onChange={(e) => handlePrepTimeChange(index, 'prep', e.target.value)}
-                                  className="w-20 border border-gray-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                  placeholder="15"
-                                />
-                                <span className="text-sm text-gray-500">minutes</span>
-                              </div>
-                            ) : (
-                              <div className="text-sm font-medium text-gray-900">
-                                {timeRange.prep} minutes
-                              </div>
-                            )}
-                          </td>
+                          <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                            Preparation Time
+                          </th>
                           {isServiceEditing && (
-                            <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                              <button
-                                onClick={() => handleRemovePrepTimeRange(index)}
-                                className="text-red-600 hover:text-red-900 transition-colors duration-200"
-                              >
-                                Remove
-                              </button>
-                            </td>
+                            <th className="px-6 py-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                              Actions
+                            </th>
                           )}
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <div className="bg-gray-50 p-6 rounded-lg border border-gray-200 text-center">
-                  <div className="text-gray-500 mb-2">
-                    <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {serviceData.prep_time.map((timeRange, index) => (
+                          <motion.tr 
+                            key={index} 
+                            initial={{ opacity: 0, x: -20 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{ duration: 0.2, delay: index * 0.1 }}
+                            className="hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50 transition-all duration-200 group"
+                          >
+                            <td className="px-6 py-5">
+                              <div className="flex items-center space-x-3">
+                                {isServiceEditing ? (
+                                  <div className="flex items-center space-x-2">
+                                    <input
+                                      type="time"
+                                      value={convert12To24ForInput(timeRange.from)}
+                                      onChange={(e) => handlePrepTimeChange(index, 'from', e.target.value)}
+                                      className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
+                                    />
+                                    <span className="text-gray-400">to</span>
+                                    <input
+                                      type="time"
+                                      value={convert12To24ForInput(timeRange.to)}
+                                      onChange={(e) => handlePrepTimeChange(index, 'to', e.target.value)}
+                                      className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
+                                    />
+                                  </div>
+                                ) : (
+                                  <div className="flex items-center space-x-2">
+                                    <div className="flex items-center space-x-2 bg-blue-50 px-3 py-2 rounded-lg">
+                                      <Clock className="h-4 w-4 text-blue-600" />
+                                      <span className="text-sm font-medium text-gray-900">
+                                        {timeRange.from} - {timeRange.to}
+                                      </span>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            </td>
+                            <td className="px-6 py-5">
+                              {isServiceEditing ? (
+                                <div className="flex items-center space-x-2">
+                                  <input
+                                    type="number"
+                                    min="1"
+                                    max="999"
+                                    value={timeRange.prep}
+                                    onChange={(e) => handlePrepTimeChange(index, 'prep', e.target.value)}
+                                    className="w-24 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
+                                    placeholder="15"
+                                  />
+                                  <span className="text-sm text-gray-500 font-medium">minutes</span>
+                                </div>
+                              ) : (
+                                <div className="flex items-center space-x-2">
+                                  <div className="bg-green-50 px-3 py-2 rounded-lg">
+                                    <span className="text-sm font-semibold text-green-700">
+                                      {timeRange.prep} min
+                                    </span>
+                                  </div>
+                                </div>
+                              )}
+                            </td>
+                            {isServiceEditing && (
+                              <td className="px-6 py-5 text-center">
+                                <motion.button
+                                  whileHover={{ scale: 1.05 }}
+                                  whileTap={{ scale: 0.95 }}
+                                  onClick={() => handleRemovePrepTimeRange(index)}
+                                  className="inline-flex items-center space-x-1 px-3 py-2 text-sm font-medium text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-all duration-200"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                  <span>Remove</span>
+                                </motion.button>
+                              </td>
+                            )}
+                          </motion.tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
-                  <h4 className="text-sm font-medium text-gray-900 mb-1">No preparation time ranges set</h4>
-                  <p className="text-sm text-gray-500">
-                    Example: 11:00 AM - 1:00 PM (15 min), 1:00 PM - 3:00 PM (25 min)
+                </motion.div>
+              ) : (
+                <motion.div 
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.3 }}
+                  className="bg-gradient-to-br from-gray-50 to-gray-100 p-8 rounded-xl border border-gray-200 text-center"
+                >
+                  <div className="text-gray-400 mb-4">
+                    <Clock className="mx-auto h-16 w-16" />
+                  </div>
+                  <h4 className="text-lg font-semibold text-gray-900 mb-2">No preparation time ranges set</h4>
+                  <p className="text-sm text-gray-600 mb-4">
+                    Set different preparation times for different time periods
                   </p>
-                </div>
+                  <div className="bg-white p-4 rounded-lg border border-gray-200 inline-block">
+                    <p className="text-xs text-gray-500 font-medium">
+                      Example: 11:00 AM - 1:00 PM (15 min), 1:00 PM - 3:00 PM (25 min)
+                    </p>
+                  </div>
+                </motion.div>
               )}
             </div>
 
