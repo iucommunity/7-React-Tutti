@@ -14,6 +14,7 @@ const RestaurantSettings = () => {
   const { user } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [isServiceEditing, setIsServiceEditing] = useState(false);
+  const [isLocationsEditing, setIsLocationsEditing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [userId, setUserId] = useState(null);
   const isMountedRef = useRef(true);
@@ -403,6 +404,11 @@ const RestaurantSettings = () => {
     }
   };
 
+  const handleCancelLocationsEdit = () => {
+    setLocationsData(originalLocationsData);
+    setIsLocationsEditing(false);
+  };
+
   /** ---------------- Locations ---------------- */
   const handleAddLocation = () => {
     const newLocationRow = {
@@ -484,6 +490,7 @@ const RestaurantSettings = () => {
       }
 
       showAlert('success', 'Success', 'Locations saved successfully!');
+      setIsLocationsEditing(false);
     } catch (error) {
       console.error('Error saving locations:', error);
       showAlert('error', 'Error', 'Failed to save locations. Please try again.');
@@ -805,22 +812,35 @@ const RestaurantSettings = () => {
 
         {/* Locations */}
         <SettingsCard title="Locations" description="Manage your restaurant locations" className="animate-fadeInUp delay-100">
-          <div className="mb-6">
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.2 }}
-            >
-              <Button 
-                variant="outlineSecondary" 
-                onClick={handleAddLocation}
-                className="flex items-center space-x-2 hover:bg-blue-50 hover:border-blue-300 transition-all duration-200"
-              >
-                <Plus className="h-4 w-4" />
-                <span>Add Location</span>
-              </Button>
-            </motion.div>
+          <div className="flex justify-end mb-4">
+            {isLocationsEditing ? (
+              <div className="flex space-x-4">
+                <Button variant="outlineSecondary" onClick={handleCancelLocationsEdit}>Cancel</Button>
+                <Button variant="primary" onClick={confirmSaveLocations}>Save Locations</Button>
+              </div>
+            ) : (
+              <Button variant="outlineSecondary" onClick={() => setIsLocationsEditing(true)}>Edit</Button>
+            )}
           </div>
+
+          {isLocationsEditing && (
+            <div className="mb-6">
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2 }}
+              >
+                <Button 
+                  variant="outlineSecondary" 
+                  onClick={handleAddLocation}
+                  className="flex items-center space-x-2 hover:bg-blue-50 hover:border-blue-300 transition-all duration-200"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Add Location</span>
+                </Button>
+              </motion.div>
+            </div>
+          )}
 
           {locationsData.length > 0 ? (
             <motion.div 
@@ -858,60 +878,92 @@ const RestaurantSettings = () => {
                         }`}
                       >
                         <td className="px-6 py-5 min-w-[120px]">
-                          <input
-                            type="text"
-                            value={location.name}
-                            onChange={(e) => handleLocationChange(location.id, 'name', e.target.value)}
-                            placeholder="Location name"
-                            className="w-full min-w-[100px] border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
-                          />
+                          {isLocationsEditing ? (
+                            <input
+                              type="text"
+                              value={location.name}
+                              onChange={(e) => handleLocationChange(location.id, 'name', e.target.value)}
+                              placeholder="Location name"
+                              className="w-full min-w-[100px] border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
+                            />
+                          ) : (
+                            <div className="text-sm font-medium text-gray-900 py-2">
+                              {location.name || <span className="text-gray-400 italic">No name</span>}
+                            </div>
+                          )}
                         </td>
                         <td className="px-6 py-5 min-w-[200px]">
-                          <input
-                            type="text"
-                            value={location.address}
-                            onChange={(e) => handleLocationChange(location.id, 'address', e.target.value)}
-                            placeholder="Street address"
-                            className="w-full min-w-[180px] border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
-                          />
+                          {isLocationsEditing ? (
+                            <input
+                              type="text"
+                              value={location.address}
+                              onChange={(e) => handleLocationChange(location.id, 'address', e.target.value)}
+                              placeholder="Street address"
+                              className="w-full min-w-[180px] border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
+                            />
+                          ) : (
+                            <div className="text-sm font-medium text-gray-900 py-2">
+                              {location.address || <span className="text-gray-400 italic">No address</span>}
+                            </div>
+                          )}
                         </td>
                         <td className="px-6 py-5 min-w-[120px]">
-                          <input
-                            type="text"
-                            value={location.city}
-                            onChange={(e) => handleLocationChange(location.id, 'city', e.target.value)}
-                            placeholder="City"
-                            className="w-full min-w-[100px] border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
-                          />
+                          {isLocationsEditing ? (
+                            <input
+                              type="text"
+                              value={location.city}
+                              onChange={(e) => handleLocationChange(location.id, 'city', e.target.value)}
+                              placeholder="City"
+                              className="w-full min-w-[100px] border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
+                            />
+                          ) : (
+                            <div className="text-sm font-medium text-gray-900 py-2">
+                              {location.city || <span className="text-gray-400 italic">No city</span>}
+                            </div>
+                          )}
                         </td>
                         <td className="px-6 py-5 min-w-[100px]">
-                          <input
-                            type="text"
-                            value={location.state}
-                            onChange={(e) => handleLocationChange(location.id, 'state', e.target.value)}
-                            placeholder="State"
-                            className="w-full min-w-[80px] border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
-                          />
+                          {isLocationsEditing ? (
+                            <input
+                              type="text"
+                              value={location.state}
+                              onChange={(e) => handleLocationChange(location.id, 'state', e.target.value)}
+                              placeholder="State"
+                              className="w-full min-w-[80px] border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
+                            />
+                          ) : (
+                            <div className="text-sm font-medium text-gray-900 py-2">
+                              {location.state || <span className="text-gray-400 italic">No state</span>}
+                            </div>
+                          )}
                         </td>
                         <td className="px-6 py-5 min-w-[80px]">
-                          <input
-                            type="text"
-                            value={location.zip_code}
-                            onChange={(e) => handleLocationChange(location.id, 'zip_code', e.target.value)}
-                            placeholder="ZIP"
-                            className="w-full min-w-[60px] border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
-                          />
+                          {isLocationsEditing ? (
+                            <input
+                              type="text"
+                              value={location.zip_code}
+                              onChange={(e) => handleLocationChange(location.id, 'zip_code', e.target.value)}
+                              placeholder="ZIP"
+                              className="w-full min-w-[60px] border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
+                            />
+                          ) : (
+                            <div className="text-sm font-medium text-gray-900 py-2">
+                              {location.zip_code || <span className="text-gray-400 italic">No ZIP</span>}
+                            </div>
+                          )}
                         </td>
                         <td className="px-6 py-5 text-center min-w-[100px]">
-                          <motion.button
-                            whileHover={{ scale: 1.05 }}
-                            whileTap={{ scale: 0.95 }}
-                            onClick={() => confirmDeleteLocation(location.id)}
-                            className="inline-flex items-center space-x-1 px-3 py-2 text-sm font-medium text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-all duration-200"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                            <span>Delete</span>
-                          </motion.button>
+                          {isLocationsEditing && (
+                            <motion.button
+                              whileHover={{ scale: 1.05 }}
+                              whileTap={{ scale: 0.95 }}
+                              onClick={() => confirmDeleteLocation(location.id)}
+                              className="inline-flex items-center space-x-1 px-3 py-2 text-sm font-medium text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-all duration-200"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                              <span>Delete</span>
+                            </motion.button>
+                          )}
                         </td>
                       </motion.tr>
                     ))}
@@ -936,24 +988,6 @@ const RestaurantSettings = () => {
             </motion.div>
           )}
 
-          {locationsData.length > 0 && (
-            <div className="flex justify-end space-x-4 mt-6">
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.2, delay: 0.1 }}
-              >
-                <Button 
-                  variant="primary" 
-                  onClick={confirmSaveLocations}
-                  className="flex items-center space-x-2"
-                >
-                  <Save className="h-4 w-4" />
-                  <span>Save Locations</span>
-                </Button>
-              </motion.div>
-            </div>
-          )}
         </SettingsCard>
 
         {/* Service Settings */}
