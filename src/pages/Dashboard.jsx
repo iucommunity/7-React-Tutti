@@ -33,7 +33,7 @@ const Dashboard = () => {
   
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage] = useState(10); // Show 10 calls per page
+  const [itemsPerPage] = useState(5); // Show 5 calls per page
 
   const createGradient = (ctx, chartArea, colorStart, colorEnd) => {
     const gradient = ctx.createLinearGradient(0, chartArea.bottom, 0, chartArea.top);
