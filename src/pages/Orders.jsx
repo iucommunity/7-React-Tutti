@@ -520,8 +520,8 @@ const Orders = () => {
   const formatOrderItems = (orderItems) => {
     if (!orderItems || !Array.isArray(orderItems)) return 'No items';
     return orderItems.map(item => {
-      const quantity = item.quantity || 1; // Default to 1 if no quantity specified
-      return `${quantity}x ${item.name} ($${item.price})`;
+      const count = item.count || 1; // Default to 1 if no quantity specified
+      return `${count}x ${item.name} ($${item.price})`;
     }).join(', ');
   };
 
