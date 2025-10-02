@@ -906,7 +906,7 @@ const Orders = () => {
                           </div>
                           <span className="text-sm font-medium text-gray-900">{item.name}</span>
                         </div>
-                        <span className="text-sm text-gray-600 font-medium">{item.count} orders</span>
+                        <span className="text-sm text-gray-600 font-medium">{item.count} order(s)</span>
                       </div>
                       <div className="flex items-center justify-between text-xs text-gray-500">
                         <span>Revenue: ${item.revenue.toFixed(2)}</span>
