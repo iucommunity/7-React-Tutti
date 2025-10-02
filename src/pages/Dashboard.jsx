@@ -5,7 +5,7 @@ import { supabase } from '../supabaseClient.jsx';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import { useData } from '../contexts/DataContext';
-import { Eye, XCircle, Phone } from 'lucide-react';
+import { Eye, XCircle, Phone, ChevronLeft, ChevronRight } from 'lucide-react';
 
 ChartJS.register(
   CategoryScale,
@@ -30,6 +30,10 @@ const Dashboard = () => {
   const [recentCalls, setRecentCalls] = useState([]);
   const [allCalls, setAllCalls] = useState([]);
   const [showAllCallsSidebar, setShowAllCallsSidebar] = useState(false);
+  
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(10); // Show 10 calls per page
 
   const createGradient = (ctx, chartArea, colorStart, colorEnd) => {
     const gradient = ctx.createLinearGradient(0, chartArea.bottom, 0, chartArea.top);
@@ -110,10 +114,33 @@ const Dashboard = () => {
   // Sidebar functions
   const openAllCallsSidebar = () => {
     setShowAllCallsSidebar(true);
+    setCurrentPage(1); // Reset to first page when opening
   };
   
   const closeAllCallsSidebar = () => {
     setShowAllCallsSidebar(false);
+  };
+
+  // Pagination functions
+  const totalPages = Math.ceil(allCalls.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const currentPageData = allCalls.slice(startIndex, endIndex);
+
+  const handlePageChange = (page) => {
+    setCurrentPage(page);
+  };
+
+  const handlePreviousPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(currentPage - 1);
+    }
+  };
+
+  const handleNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage(currentPage + 1);
+    }
   };
 
   // Utility functions for calls
@@ -485,7 +512,7 @@ const Dashboard = () => {
                   </div>
                 ) : (
                   <div className="space-y-3 sm:space-y-4">
-                    {allCalls.map((call) => (
+                    {currentPageData.map((call) => (
                       <motion.div 
                         key={call.id} 
                         className="p-4 sm:p-6 bg-gray-50 rounded-lg border hover:shadow-md transition-shadow duration-200"
@@ -520,6 +547,75 @@ const Dashboard = () => {
                   </div>
                 )}
               </div>
+
+              {/* Pagination Controls */}
+              {allCalls.length > 0 && totalPages > 1 && (
+                <div className="border-t border-gray-200 p-4 sm:p-6 bg-gray-50">
+                  <div className="flex items-center justify-between">
+                    <div className="text-sm text-gray-600">
+                      Showing {startIndex + 1} to {Math.min(endIndex, allCalls.length)} of {allCalls.length} calls
+                    </div>
+                    
+                    <div className="flex items-center space-x-2">
+                      {/* Previous Button */}
+                      <button
+                        onClick={handlePreviousPage}
+                        disabled={currentPage === 1}
+                        className={`p-2 rounded-lg transition-colors ${
+                          currentPage === 1
+                            ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                            : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
+                        }`}
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </button>
+
+                      {/* Page Numbers */}
+                      <div className="flex items-center space-x-1">
+                        {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                          let pageNumber;
+                          if (totalPages <= 5) {
+                            pageNumber = i + 1;
+                          } else if (currentPage <= 3) {
+                            pageNumber = i + 1;
+                          } else if (currentPage >= totalPages - 2) {
+                            pageNumber = totalPages - 4 + i;
+                          } else {
+                            pageNumber = currentPage - 2 + i;
+                          }
+
+                          return (
+                            <button
+                              key={pageNumber}
+                              onClick={() => handlePageChange(pageNumber)}
+                              className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${
+                                currentPage === pageNumber
+                                  ? 'bg-primary text-white'
+                                  : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
+                              }`}
+                            >
+                              {pageNumber}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Next Button */}
+                      <button
+                        onClick={handleNextPage}
+                        disabled={currentPage === totalPages}
+                        className={`p-2 rounded-lg transition-colors ${
+                          currentPage === totalPages
+                            ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                            : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
+                        }`}
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </motion.div>
           </>
         )}
