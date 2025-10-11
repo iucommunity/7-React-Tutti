@@ -34,6 +34,93 @@ const Header = ({ onMenuToggle, isSidebarOpen }) => {
     }
   };
 
+  const handleGetAINumber = () => {
+    // Select a random phone number
+    const randomPhone = AVAILABLE_PHONE_NUMBERS[Math.floor(Math.random() * AVAILABLE_PHONE_NUMBERS.length)];
+    setSelectedPhoneNumber(randomPhone);
+    setShowPhonePurchaseDialog(true);
+    setPaymentError(null);
+    setPaymentSuccess(false);
+    
+    // Create payment intent for phone number purchase
+    createPhoneNumberPaymentIntent(randomPhone);
+  };
+
+  const createPhoneNumberPaymentIntent = async (phoneNumber) => {
+    try {
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+      
+      if (!supabaseUrl) {
+        throw new Error('Missing Supabase configuration. Please check your environment variables.');
+      }
+      
+      if (!user) {
+        throw new Error('User not authenticated. Please log in first.');
+      }
+      
+      // Get the current user's JWT token for authentication
+      const { data: { session } } = await supabase.auth.getSession();
+      const userToken = session?.access_token;
+      
+      if (!userToken) {
+        throw new Error('User not authenticated. Please log in first.');
+      }
+      
+      const response = await fetch(`${supabaseUrl}/functions/v1/create-phone-payment-intent`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${userToken}`,
+        },
+        body: JSON.stringify({
+          phoneNumberId: phoneNumber.id,
+          phoneNumber: phoneNumber.number,
+          amount: AI_PHONE_NUMBER_PRICE.amount,
+          currency: AI_PHONE_NUMBER_PRICE.currency,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
+        throw new Error(errorData.error || `Failed to create payment intent (${response.status})`);
+      }
+
+      const data = await response.json();
+      setClientSecret(data.clientSecret);
+      
+    } catch (err) {
+      setPaymentError(err.message || 'Failed to initialize payment. Please try again.');
+    }
+  };
+
+  const handleClosePhonePurchaseDialog = () => {
+    setShowPhonePurchaseDialog(false);
+    setSelectedPhoneNumber(null);
+    setPaymentError(null);
+    setPaymentSuccess(false);
+    setIsProcessingPayment(false);
+    setClientSecret(null);
+  };
+
+  const handlePhonePaymentSuccess = async (paymentIntent, phoneNumber) => {
+    setPaymentSuccess(true);
+    
+    // Refresh subscription context to get the new phone number
+    await forceRefreshSubscription();
+    
+    // Close dialog after showing success message
+    setTimeout(() => {
+      setShowPhonePurchaseDialog(false);
+      setSelectedPhoneNumber(null);
+      setPaymentSuccess(false);
+      setClientSecret(null);
+    }, 2000);
+  };
+
+  const handlePhonePaymentError = (error) => {
+    setPaymentError(error.message || 'Payment failed. Please try again.');
+  };
+
   const renderHeaderContent = () => {
     const isBillingPage = location.pathname === '/billing';
     
@@ -87,12 +174,27 @@ const Header = ({ onMenuToggle, isSidebarOpen }) => {
             <HelpCircle className="h-4 w-4 sm:hidden" />
           </Button>
           
-          {/* Get AI Number button - responsive */}
+          {/* Get AI Number button or display phone number - responsive */}
           {!isBillingPage && (
-            <Button variant="outlinePrimary" className="text-xs sm:text-sm px-2 sm:px-3">
-              <span className="hidden sm:inline">📞 Get AI Number</span>
-              <Phone className="h-4 w-4 sm:hidden" />
-            </Button>
+            <>
+              {aiPhone?.phone_number ? (
+                <div className="flex items-center px-2 sm:px-3 py-2 bg-green-50 border border-green-200 rounded-lg">
+                  <Phone className="h-4 w-4 text-green-600 mr-1 sm:mr-2" />
+                  <span className="text-xs sm:text-sm font-medium text-green-700">
+                    {aiPhone.phone_number}
+                  </span>
+                </div>
+              ) : (
+                <Button 
+                  variant="outlinePrimary" 
+                  className="text-xs sm:text-sm px-2 sm:px-3"
+                  onClick={handleGetAINumber}
+                >
+                  <span className="hidden sm:inline">📞 Get AI Number</span>
+                  <Phone className="h-4 w-4 sm:hidden" />
+                </Button>
+              )}
+            </>
           )}
           
           {/* Logout button - responsive */}
@@ -112,6 +214,75 @@ const Header = ({ onMenuToggle, isSidebarOpen }) => {
     <>
       {renderHeaderContent()}
       
+      {/* Phone Number Purchase Dialog */}
+      <AnimatePresence>
+        {showPhonePurchaseDialog && (
+          <motion.div
+            className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <motion.div
+              className="bg-white rounded-2xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-hidden"
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+            >
+              {/* Dialog Header */}
+              <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-blue-500 to-purple-600 text-white">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-xl font-bold">Get Your AI Phone Number</h3>
+                    <p className="text-blue-100 text-sm">Start receiving orders 24/7</p>
+                  </div>
+                  <button
+                    onClick={handleClosePhonePurchaseDialog}
+                    disabled={isProcessingPayment}
+                    className="text-white hover:text-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <X className="w-6 h-6" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Payment Form */}
+              <div 
+                className="overflow-y-auto max-h-[calc(90vh-120px)] payment-dialog-scroll"
+                style={{
+                  scrollbarWidth: 'thin',
+                  scrollbarColor: '#d1d5db #f3f4f6'
+                }}
+              >
+                {clientSecret && selectedPhoneNumber ? (
+                  <StripeProvider clientSecret={clientSecret}>
+                    <div className="p-6">
+                      <AIPhoneNumberPaymentForm
+                        selectedPhoneNumber={selectedPhoneNumber}
+                        onPaymentSuccess={handlePhonePaymentSuccess}
+                        onPaymentError={handlePhonePaymentError}
+                        isProcessing={isProcessingPayment}
+                        setIsProcessing={setIsProcessingPayment}
+                      />
+                    </div>
+                  </StripeProvider>
+                ) : (
+                  <div className="p-6 text-center">
+                    <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-blue-500" />
+                    <p className="text-gray-600">
+                      {paymentError ? 'Error initializing payment' : 'Initializing payment...'}
+                    </p>
+                    {paymentError && (
+                      <p className="text-red-600 text-sm mt-2">{paymentError}</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Help Dialog */}
       <AnimatePresence>
         {showHelpDialog && (
