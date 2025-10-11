@@ -4,15 +4,25 @@ import Button from './base/Button';
 import { useAuth } from '../contexts/AuthContext';
 import { useSubscription } from '../contexts/SubscriptionContext';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, HelpCircle, Phone, CreditCard, BarChart3, Users, Settings, Zap, Menu, Search } from 'lucide-react';
+import { X, HelpCircle, Phone, CreditCard, BarChart3, Users, Settings, Zap, Menu, Search, Loader2 } from 'lucide-react';
 import SubscriptionStatus from './SubscriptionStatus';
+import StripeProvider from './stripe/StripeProvider';
+import AIPhoneNumberPaymentForm from './stripe/AIPhoneNumberPaymentForm';
+import { AVAILABLE_PHONE_NUMBERS, AI_PHONE_NUMBER_PRICE } from '../config/aiPhoneNumbers';
+import { supabase } from '../supabaseClient';
 
 const Header = ({ onMenuToggle, isSidebarOpen }) => {
   const location = useLocation();
-  const { signOut } = useAuth();
-  const { subscription, aiPhone } = useSubscription();
+  const { signOut, user } = useAuth();
+  const { subscription, aiPhone, forceRefreshSubscription } = useSubscription();
   const [showHelpDialog, setShowHelpDialog] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
+  const [showPhonePurchaseDialog, setShowPhonePurchaseDialog] = useState(false);
+  const [selectedPhoneNumber, setSelectedPhoneNumber] = useState(null);
+  const [clientSecret, setClientSecret] = useState(null);
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+  const [paymentError, setPaymentError] = useState(null);
+  const [paymentSuccess, setPaymentSuccess] = useState(false);
 
   const handleLogout = async () => {
     console.log('Logout button clicked');
