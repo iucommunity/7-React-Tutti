@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import Button from './base/Button';
 import { useAuth } from '../contexts/AuthContext';
@@ -23,6 +23,11 @@ const Header = ({ onMenuToggle, isSidebarOpen }) => {
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [paymentError, setPaymentError] = useState(null);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
+
+  // Debug logging
+  useEffect(() => {
+    console.log('Header component mounted', { user, aiPhone, subscription });
+  }, [user, aiPhone, subscription]);
 
   const handleLogout = async () => {
     console.log('Logout button clicked');
@@ -177,11 +182,11 @@ const Header = ({ onMenuToggle, isSidebarOpen }) => {
           {/* Get AI Number button or display phone number - responsive */}
           {!isBillingPage && (
             <>
-              {aiPhone?.phone_number ? (
+              {(aiPhone?.phone_number || aiPhone?.number || aiPhone?.phone) ? (
                 <div className="flex items-center px-2 sm:px-3 py-2 bg-green-50 border border-green-200 rounded-lg">
                   <Phone className="h-4 w-4 text-green-600 mr-1 sm:mr-2" />
                   <span className="text-xs sm:text-sm font-medium text-green-700">
-                    {aiPhone.phone_number}
+                    {aiPhone?.phone_number || aiPhone?.number || aiPhone?.phone}
                   </span>
                 </div>
               ) : (
@@ -212,6 +217,22 @@ const Header = ({ onMenuToggle, isSidebarOpen }) => {
 
   return (
     <>
+      <style>{`
+        .payment-dialog-scroll::-webkit-scrollbar {
+          width: 6px;
+        }
+        .payment-dialog-scroll::-webkit-scrollbar-track {
+          background: #f3f4f6;
+          border-radius: 3px;
+        }
+        .payment-dialog-scroll::-webkit-scrollbar-thumb {
+          background: #d1d5db;
+          border-radius: 3px;
+        }
+        .payment-dialog-scroll::-webkit-scrollbar-thumb:hover {
+          background: #9ca3af;
+        }
+      `}</style>
       {renderHeaderContent()}
       
       {/* Phone Number Purchase Dialog */}

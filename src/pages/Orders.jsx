@@ -521,7 +521,7 @@ const Orders = () => {
     if (!orderItems || !Array.isArray(orderItems)) return 'No items';
     return orderItems.map(item => {
       const count = item.count || 1; // Default to 1 if no quantity specified
-      return `${item.name}($${item.price}) x${count}`;
+      return `${count}x ${item.name} ($${item.price})`;
     }).join(', ');
   };
 

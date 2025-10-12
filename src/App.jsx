@@ -13,7 +13,6 @@ import Signup from './pages/auth/Signup.jsx';
 import { AuthProvider, useAuth } from './contexts/AuthContext.jsx';
 import { DataProvider, useData } from './contexts/DataContext.jsx';
 import { SubscriptionProvider } from './contexts/SubscriptionContext.jsx';
-import StripeProvider from './components/stripe/StripeProvider';
 
 function AppContent() {
   const { user, loading } = useAuth();
@@ -86,15 +85,13 @@ function AppContent() {
 
 function App() {
   return (
-    <StripeProvider>
-      <AuthProvider>
-        <DataProvider>
-          <SubscriptionProvider>
-            <AppContent />
-          </SubscriptionProvider>
-        </DataProvider>
-      </AuthProvider>
-    </StripeProvider>
+    <AuthProvider>
+      <DataProvider>
+        <SubscriptionProvider>
+          <AppContent />
+        </SubscriptionProvider>
+      </DataProvider>
+    </AuthProvider>
   );
 }
 
