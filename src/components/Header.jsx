@@ -17,12 +17,14 @@ const Header = ({ onMenuToggle, isSidebarOpen }) => {
   const { subscription, aiPhone, forceRefreshSubscription } = useSubscription();
   const [showHelpDialog, setShowHelpDialog] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
+  const [showPhoneSelectionDialog, setShowPhoneSelectionDialog] = useState(false);
   const [showPhonePurchaseDialog, setShowPhonePurchaseDialog] = useState(false);
   const [selectedPhoneNumber, setSelectedPhoneNumber] = useState(null);
   const [clientSecret, setClientSecret] = useState(null);
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [paymentError, setPaymentError] = useState(null);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
+  const [filterState, setFilterState] = useState('all');
 
   // Debug logging
   useEffect(() => {
@@ -40,15 +42,20 @@ const Header = ({ onMenuToggle, isSidebarOpen }) => {
   };
 
   const handleGetAINumber = () => {
-    // Select a random phone number
-    const randomPhone = AVAILABLE_PHONE_NUMBERS[Math.floor(Math.random() * AVAILABLE_PHONE_NUMBERS.length)];
-    setSelectedPhoneNumber(randomPhone);
+    // Show phone number selection dialog
+    setShowPhoneSelectionDialog(true);
+    setFilterState('all');
+  };
+
+  const handlePhoneNumberSelect = (phoneNumber) => {
+    setSelectedPhoneNumber(phoneNumber);
+    setShowPhoneSelectionDialog(false);
     setShowPhonePurchaseDialog(true);
     setPaymentError(null);
     setPaymentSuccess(false);
     
     // Create payment intent for phone number purchase
-    createPhoneNumberPaymentIntent(randomPhone);
+    createPhoneNumberPaymentIntent(phoneNumber);
   };
 
   const createPhoneNumberPaymentIntent = async (phoneNumber) => {
@@ -105,6 +112,11 @@ const Header = ({ onMenuToggle, isSidebarOpen }) => {
       console.error('Error creating payment intent:', err);
       setPaymentError(err.message || 'Failed to initialize payment. Please try again.');
     }
+  };
+
+  const handleClosePhoneSelectionDialog = () => {
+    setShowPhoneSelectionDialog(false);
+    setFilterState('all');
   };
 
   const handleClosePhonePurchaseDialog = () => {
