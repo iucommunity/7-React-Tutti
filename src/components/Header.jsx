@@ -256,6 +256,103 @@ const Header = ({ onMenuToggle, isSidebarOpen }) => {
       `}</style>
       {renderHeaderContent()}
       
+      {/* Phone Number Selection Dialog */}
+      <AnimatePresence>
+        {showPhoneSelectionDialog && (
+          <motion.div
+            className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <motion.div
+              className="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-hidden"
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+            >
+              {/* Dialog Header */}
+              <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-blue-500 to-purple-600 text-white">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-2xl font-bold">Choose Your AI Phone Number</h3>
+                    <p className="text-blue-100 text-sm mt-1">Select a phone number for your restaurant - ${AI_PHONE_NUMBER_PRICE.displayPrice} one-time</p>
+                  </div>
+                  <button
+                    onClick={handleClosePhoneSelectionDialog}
+                    className="text-white hover:text-gray-200 transition-colors"
+                  >
+                    <X className="w-6 h-6" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Filter Section */}
+              <div className="p-4 border-b border-gray-200 bg-gray-50">
+                <label className="block text-sm font-medium text-gray-700 mb-2">Filter by State:</label>
+                <select
+                  value={filterState}
+                  onChange={(e) => setFilterState(e.target.value)}
+                  className="w-full sm:w-64 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="all">All States</option>
+                  {getUniqueStates().map(state => (
+                    <option key={state} value={state}>{state}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Phone Number List */}
+              <div className="overflow-y-auto max-h-[calc(90vh-200px)] p-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {AVAILABLE_PHONE_NUMBERS
+                    .filter(phone => filterState === 'all' || phone.state === filterState)
+                    .map((phone) => (
+                      <motion.button
+                        key={phone.id}
+                        onClick={() => handlePhoneNumberSelect(phone)}
+                        className="p-4 border-2 border-gray-200 rounded-xl hover:border-blue-500 hover:bg-blue-50 transition-all duration-200 text-left group"
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                      >
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <div className="flex items-center mb-2">
+                              <Phone className="w-5 h-5 text-blue-600 mr-2" />
+                              <span className="text-lg font-bold text-gray-900">{phone.number}</span>
+                            </div>
+                            <div className="text-sm text-gray-600">
+                              <div className="flex items-center mb-1">
+                                <span className="font-medium">State:</span>
+                                <span className="ml-2">{phone.state}</span>
+                              </div>
+                              <div className="flex items-center">
+                                <span className="font-medium">Area Code:</span>
+                                <span className="ml-2">{phone.areaCode}</span>
+                              </div>
+                            </div>
+                          </div>
+                          <div className="ml-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <div className="bg-blue-600 text-white px-3 py-1 rounded-lg text-sm font-medium">
+                              Select
+                            </div>
+                          </div>
+                        </div>
+                      </motion.button>
+                    ))}
+                </div>
+                {AVAILABLE_PHONE_NUMBERS.filter(phone => filterState === 'all' || phone.state === filterState).length === 0 && (
+                  <div className="text-center py-12">
+                    <Phone className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                    <p className="text-gray-500">No phone numbers available for the selected state.</p>
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Phone Number Purchase Dialog */}
       <AnimatePresence>
         {showPhonePurchaseDialog && (
