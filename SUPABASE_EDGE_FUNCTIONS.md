@@ -267,9 +267,6 @@ Deno.serve(async (req) => {
         console.log(`Phone number purchase for user ${user.id}`);
         
         const phoneNumber = paymentIntent.metadata.phoneNumber;
-        const phoneNumberId = paymentIntent.metadata.phoneNumberId;
-        const areaCode = paymentIntent.metadata.areaCode;
-        const state = paymentIntent.metadata.state;
         
         // Update or create ai_phones record with phone number
         const { data: existingAiPhone, error: aiPhoneFetchError } = await supabase
@@ -284,11 +281,7 @@ Deno.serve(async (req) => {
             .from('ai_phones')
             .update({
               phone_number: phoneNumber,
-              phone_number_id: phoneNumberId,
-              area_code: areaCode,
-              state: state,
-              status: 'active',
-              updated_at: new Date().toISOString()
+              status: 'active'
             })
             .eq('user_id', user.id);
 
@@ -305,13 +298,7 @@ Deno.serve(async (req) => {
             .insert({
               user_id: user.id,
               phone_number: phoneNumber,
-              phone_number_id: phoneNumberId,
-              area_code: areaCode,
-              state: state,
-              status: 'active',
-              minutes: 0,
-              created_at: new Date().toISOString(),
-              updated_at: new Date().toISOString()
+              status: 'active'
             });
 
           if (createError) {
@@ -570,6 +557,27 @@ In Supabase Dashboard:
 
 ---
 
+## 📊 Database Schema
+
+### Required Tables and Columns:
+
+#### `subscriptions` table:
+- `id` (primary key)
+- `user_id` (foreign key to auth.users)
+- `stripe_customer_id` (text)
+- `subscribed` (boolean)
+- `plan` (text - 'beginner', 'professional', or 'enterprise')
+- `created_at` (timestamp)
+
+#### `ai_phones` table:
+- `id` (primary key)
+- `user_id` (foreign key to auth.users)
+- `phone_number` (text) - stores the purchased phone number
+- `status` (text) - 'active' or 'inactive'
+- `minutes` (integer, optional) - for tracking call minutes
+
+---
+
 ## 🎉 You're Ready!
 
 Your Edge Functions are now ready to use! You can:
@@ -583,6 +591,7 @@ The functions will automatically handle:
 - Creating Stripe customers
 - Processing payments
 - Updating your subscriptions table
+- Saving purchased phone numbers to ai_phones table
 - Error handling and logging
 
 Just copy-paste the code above into your Supabase dashboard Edge Functions and you're good to go! 🚀
