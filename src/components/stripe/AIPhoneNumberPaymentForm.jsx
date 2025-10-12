@@ -165,7 +165,7 @@ const AIPhoneNumberPaymentForm = ({
           <div className="flex items-center justify-center mb-2">
             <Phone className="w-5 h-5 text-green-600 mr-2" />
             <p className="text-lg font-semibold text-green-800">
-              {selectedPhoneNumber.number}
+              {selectedPhoneNumber.displayNumber}
             </p>
           </div>
           <p className="text-sm text-green-700">
@@ -186,7 +186,7 @@ const AIPhoneNumberPaymentForm = ({
               <Phone className="w-5 h-5 text-blue-600 mr-2" />
               <h4 className="font-semibold text-gray-900">AI Phone Number</h4>
             </div>
-            <p className="text-lg font-bold text-blue-600">{selectedPhoneNumber.number}</p>
+            <p className="text-lg font-bold text-blue-600">{selectedPhoneNumber.displayNumber}</p>
             <p className="text-sm text-gray-600">{selectedPhoneNumber.state} - Area Code: {selectedPhoneNumber.areaCode}</p>
           </div>
           <div className="text-right">
