@@ -314,8 +314,8 @@ Deno.serve(async (req) => {
         const planId = paymentIntent.metadata.plan_id;
         const planMinutes = {
           beginner: 200,
-          professional: 400,
-          enterprise: 600
+          professional: 600,
+          enterprise: 1000
         };
         const minutes = planMinutes[planId] || 0;
 
@@ -575,6 +575,25 @@ In Supabase Dashboard:
 - `phone_number` (text) - stores the purchased phone number
 - `status` (text) - 'active' or 'inactive'
 - `minutes` (integer, optional) - for tracking call minutes
+
+---
+
+## 💰 Pricing Plans
+
+### Starter Plan - $199/month
+- 200 minutes of AI phone calls
+- Recordings kept for 24 hours
+- Additional minutes: $1.00/minute
+
+### Professional Plan - $499/month
+- 600 minutes of AI phone calls
+- Recordings kept for 1 week
+- Additional minutes: $0.90/minute
+
+### Enterprise Plan - $799/month
+- 1000 minutes of AI phone calls
+- Recordings kept for 1 month
+- Additional minutes: $0.80/minute
 
 ---
 

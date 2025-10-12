@@ -524,16 +524,16 @@ const Header = ({ onMenuToggle, isSidebarOpen }) => {
                       </h4>
                       <div className="space-y-3">
                         <div className="p-4 bg-gray-50 rounded-lg">
-                          <h5 className="font-medium text-gray-900">Beginner Plan - $29/month</h5>
-                          <p className="text-sm text-gray-600 mt-1">Perfect for small restaurants with up to 100 orders/month</p>
+                          <h5 className="font-medium text-gray-900">Starter Plan - $199/month</h5>
+                          <p className="text-sm text-gray-600 mt-1">200 minutes • Recordings kept 24 hours • $1/additional minute</p>
                         </div>
                         <div className="p-4 bg-purple-50 rounded-lg">
-                          <h5 className="font-medium text-gray-900">Professional Plan - $79/month</h5>
-                          <p className="text-sm text-gray-600 mt-1">Ideal for growing restaurants with up to 500 orders/month</p>
+                          <h5 className="font-medium text-gray-900">Professional Plan - $499/month</h5>
+                          <p className="text-sm text-gray-600 mt-1">600 minutes • Recordings kept 1 week • $0.90/additional minute</p>
                         </div>
                         <div className="p-4 bg-emerald-50 rounded-lg">
-                          <h5 className="font-medium text-gray-900">Enterprise Plan - $199/month</h5>
-                          <p className="text-sm text-gray-600 mt-1">For large restaurant chains with unlimited orders</p>
+                          <h5 className="font-medium text-gray-900">Enterprise Plan - $799/month</h5>
+                          <p className="text-sm text-gray-600 mt-1">1000 minutes • Recordings kept 1 month • $0.80/additional minute</p>
                         </div>
                       </div>
                     </div>
