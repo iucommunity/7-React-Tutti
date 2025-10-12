@@ -78,7 +78,8 @@ const AIPhoneNumberPaymentForm = ({
         throw new Error('User not authenticated. Please log in first.');
       }
 
-      const response = await fetch(`${supabaseUrl}/functions/v1/purchase-ai-phone-number`, {
+      // Use the existing process-payment endpoint with phone number metadata
+      const response = await fetch(`${supabaseUrl}/functions/v1/process-payment`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -86,10 +87,16 @@ const AIPhoneNumberPaymentForm = ({
         },
         body: JSON.stringify({
           paymentMethodId: paymentMethod.id,
-          phoneNumberId: selectedPhoneNumber.id,
-          phoneNumber: selectedPhoneNumber.number,
+          planId: `phone_number_${selectedPhoneNumber.id}`,
           amount: AI_PHONE_NUMBER_PRICE.amount,
           currency: AI_PHONE_NUMBER_PRICE.currency,
+          metadata: {
+            type: 'phone_number_purchase',
+            phoneNumberId: selectedPhoneNumber.id,
+            phoneNumber: selectedPhoneNumber.number,
+            areaCode: selectedPhoneNumber.areaCode,
+            state: selectedPhoneNumber.state
+          }
         }),
       });
 

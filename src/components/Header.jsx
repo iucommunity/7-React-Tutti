@@ -71,17 +71,25 @@ const Header = ({ onMenuToggle, isSidebarOpen }) => {
         throw new Error('User not authenticated. Please log in first.');
       }
       
-      const response = await fetch(`${supabaseUrl}/functions/v1/create-phone-payment-intent`, {
+      // Use the existing create-payment-intent endpoint with a special planId for phone numbers
+      const response = await fetch(`${supabaseUrl}/functions/v1/create-payment-intent`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${userToken}`,
         },
         body: JSON.stringify({
-          phoneNumberId: phoneNumber.id,
-          phoneNumber: phoneNumber.number,
+          planId: `phone_number_${phoneNumber.id}`,
+          planName: `AI Phone Number - ${phoneNumber.number}`,
           amount: AI_PHONE_NUMBER_PRICE.amount,
           currency: AI_PHONE_NUMBER_PRICE.currency,
+          metadata: {
+            type: 'phone_number_purchase',
+            phoneNumberId: phoneNumber.id,
+            phoneNumber: phoneNumber.number,
+            areaCode: phoneNumber.areaCode,
+            state: phoneNumber.state
+          }
         }),
       });
 
@@ -94,6 +102,7 @@ const Header = ({ onMenuToggle, isSidebarOpen }) => {
       setClientSecret(data.clientSecret);
       
     } catch (err) {
+      console.error('Error creating payment intent:', err);
       setPaymentError(err.message || 'Failed to initialize payment. Please try again.');
     }
   };

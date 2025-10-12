@@ -186,13 +186,13 @@ Deno.serve(async (req) => {
     }
 
     // Parse request body
-    const { paymentMethodId, planId, amount, currency } = await req.json();
+    const { paymentMethodId, planId, amount, currency, metadata } = await req.json();
 
     if (!paymentMethodId || !planId || !amount || !currency) {
       throw new Error('Missing required fields: paymentMethodId, planId, amount, currency');
     }
 
-    console.log(`Processing payment for user ${user.id}, plan: ${planId}, amount: ${amount}`);
+    console.log(`Processing payment for user ${user.id}, plan: ${planId}, amount: ${amount}`, metadata || {});
 
     // Get or create Stripe customer
     let { data: subscription, error: subError } = await supabase
@@ -228,6 +228,7 @@ Deno.serve(async (req) => {
       metadata: {
         user_id: user.id,
         plan_id: planId,
+        ...(metadata || {}),
       },
       return_url: `${req.headers.get('origin')}/billing?payment=success`,
     });
@@ -258,16 +259,80 @@ Deno.serve(async (req) => {
     if (paymentIntent.status === 'succeeded') {
       console.log(`Payment succeeded for user ${user.id}, updating subscription`);
       
-      // Get plan information and minutes
-      const planId = paymentIntent.metadata.plan_id;
-      const planMinutes = {
-        beginner: 200,
-        professional: 400,
-        enterprise: 600
-      };
-      const minutes = planMinutes[planId] || 0;
+      // Check if this is a phone number purchase
+      const isPhoneNumberPurchase = paymentIntent.metadata.type === 'phone_number_purchase';
+      
+      if (isPhoneNumberPurchase) {
+        // Handle phone number purchase
+        console.log(`Phone number purchase for user ${user.id}`);
+        
+        const phoneNumber = paymentIntent.metadata.phoneNumber;
+        const phoneNumberId = paymentIntent.metadata.phoneNumberId;
+        const areaCode = paymentIntent.metadata.areaCode;
+        const state = paymentIntent.metadata.state;
+        
+        // Update or create ai_phones record with phone number
+        const { data: existingAiPhone, error: aiPhoneFetchError } = await supabase
+          .from('ai_phones')
+          .select('*')
+          .eq('user_id', user.id)
+          .single();
 
-      console.log(`Plan: ${planId}, Minutes: ${minutes}`);
+        if (existingAiPhone) {
+          // Update existing ai_phones record
+          const { error: updateError } = await supabase
+            .from('ai_phones')
+            .update({
+              phone_number: phoneNumber,
+              phone_number_id: phoneNumberId,
+              area_code: areaCode,
+              state: state,
+              status: 'active',
+              updated_at: new Date().toISOString()
+            })
+            .eq('user_id', user.id);
+
+          if (updateError) {
+            console.error('Failed to update ai_phones with phone number:', updateError);
+            throw new Error('Payment succeeded but failed to update phone number');
+          } else {
+            console.log(`Updated ai_phones for user ${user.id} with phone number ${phoneNumber}`);
+          }
+        } else {
+          // Create new ai_phones record
+          const { error: createError } = await supabase
+            .from('ai_phones')
+            .insert({
+              user_id: user.id,
+              phone_number: phoneNumber,
+              phone_number_id: phoneNumberId,
+              area_code: areaCode,
+              state: state,
+              status: 'active',
+              minutes: 0,
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString()
+            });
+
+          if (createError) {
+            console.error('Failed to create ai_phones record with phone number:', createError);
+            throw new Error('Payment succeeded but failed to save phone number');
+          } else {
+            console.log(`Created ai_phones for user ${user.id} with phone number ${phoneNumber}`);
+          }
+        }
+      } else {
+        // Handle subscription plan purchase
+        // Get plan information and minutes
+        const planId = paymentIntent.metadata.plan_id;
+        const planMinutes = {
+          beginner: 200,
+          professional: 400,
+          enterprise: 600
+        };
+        const minutes = planMinutes[planId] || 0;
+
+        console.log(`Plan: ${planId}, Minutes: ${minutes}`);
 
       // Clean up any duplicate records first
       const { data: allSubs, error: fetchAllError } = await supabase
@@ -380,7 +445,8 @@ Deno.serve(async (req) => {
         }
       }
 
-      console.log(`Subscription updated for user ${user.id}, plan: ${planId}`);
+        console.log(`Subscription updated for user ${user.id}, plan: ${planId}`);
+      }
     }
 
     return new Response(
