@@ -207,7 +207,7 @@ const Header = ({ onMenuToggle, isSidebarOpen }) => {
                 <div className="flex items-center px-2 sm:px-3 py-2 bg-green-50 border border-green-200 rounded-lg">
                   <Phone className="h-4 w-4 text-green-600 mr-1 sm:mr-2" />
                   <span className="text-xs sm:text-sm font-medium text-green-700">
-                    {aiPhone?.phone_number || aiPhone?.number || aiPhone?.phone}
+                    {formatPhoneNumber(aiPhone?.phone_number || aiPhone?.number || aiPhone?.phone)}
                   </span>
                 </div>
               ) : (
@@ -319,7 +319,7 @@ const Header = ({ onMenuToggle, isSidebarOpen }) => {
                           <div className="flex-1">
                             <div className="flex items-center mb-2">
                               <Phone className="w-5 h-5 text-blue-600 mr-2" />
-                              <span className="text-lg font-bold text-gray-900">{phone.number}</span>
+                              <span className="text-lg font-bold text-gray-900">{phone.displayNumber}</span>
                             </div>
                             <div className="text-sm text-gray-600">
                               <div className="flex items-center mb-1">
