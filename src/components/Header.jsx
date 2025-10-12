@@ -8,7 +8,7 @@ import { X, HelpCircle, Phone, CreditCard, BarChart3, Users, Settings, Zap, Menu
 import SubscriptionStatus from './SubscriptionStatus';
 import StripeProvider from './stripe/StripeProvider';
 import AIPhoneNumberPaymentForm from './stripe/AIPhoneNumberPaymentForm';
-import { AVAILABLE_PHONE_NUMBERS, AI_PHONE_NUMBER_PRICE } from '../config/aiPhoneNumbers';
+import { AVAILABLE_PHONE_NUMBERS, AI_PHONE_NUMBER_PRICE, getUniqueStates } from '../config/aiPhoneNumbers';
 import { supabase } from '../supabaseClient';
 
 const Header = ({ onMenuToggle, isSidebarOpen }) => {
